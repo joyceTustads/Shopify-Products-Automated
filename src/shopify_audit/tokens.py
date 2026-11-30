@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from pathlib import Path
@@ -29,6 +30,13 @@ def read_secret(env_name: str) -> str:
         )
     _known.add(value)
     return value
+
+
+def remember(secret: str) -> None:
+    """Register a secret that did not come from an env var (e.g. one decrypted from the web app's
+    database) so that mask() hides it too. Very short strings are ignored: masking them would mangle text."""
+    if secret and len(secret) >= 6:
+        _known.add(secret)
 
 
 def load_env_file(path: str | Path = ".env") -> list[str]:
@@ -66,3 +74,16 @@ def mask(text: object) -> str:
 
 def _masked(secret: str) -> str:
     return secret[:4] + "****" if len(secret) > 8 else "****"
+
+
+class MaskingFilter(logging.Filter):
+    """Masks tokens in every log line, whatever module wrote it. Used by the CLI and the web app."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = mask(record.getMessage())
+        record.args = ()
+        if record.exc_info and record.exc_info[1] is not None:
+            # tracebacks are formatted later from exc_info; pre-render and mask them now
+            record.exc_text = mask(logging.Formatter().formatException(record.exc_info))
+            record.exc_info = None
+        return True

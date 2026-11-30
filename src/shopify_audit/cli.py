@@ -31,19 +31,10 @@ from .pipeline import audit_store
 from .reporting import build_report, latest_dry_run, write_report
 from .shopify.client import ShopifyGraphQLClient
 from .shopify.gateway import FakeGateway, ShopifyGateway, StoreGateway
-from .tokens import MissingSecretError, load_env_file, mask, read_secret
+from .tokens import MaskingFilter, MissingSecretError, load_env_file, mask, read_secret
 
 log = logging.getLogger("shopify_audit")
 MAX_REPORT_AGE = timedelta(days=7)
-
-
-class MaskingFilter(logging.Filter):
-    """Masks tokens in every log line, whatever module wrote it."""
-
-    def filter(self, record: logging.LogRecord) -> bool:
-        record.msg = mask(record.getMessage())
-        record.args = ()
-        return True
 
 
 def setup_logging(verbose: bool) -> None:
