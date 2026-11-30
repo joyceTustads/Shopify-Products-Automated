@@ -12,7 +12,7 @@
     </span>
   </div>
   <div class="actions">
-    {% block report_actions %}{% endblock %}
+    {% if can_approve %}<a class="button danger" href="/runs/{{ run.id }}/approve">Approve and apply</a>{% endif %}
     {% if rep %}
     <a class="button" href="/runs/{{ run.id }}/report.md">Download .md</a>
     <a class="button" href="/runs/{{ run.id }}/report.json">Download .json</a>
@@ -33,7 +33,13 @@
 
 {% if source %}<p>Applies the dry-run report <a href="/runs/{{ source.id }}">#{{ source.id }}</a>{% if run.requested_by_id %}, approved by {{ who.get(run.requested_by_id, "someone") }}{% endif %}.</p>{% endif %}
 {% if run.kind == "dry_run" and run.approved_by_id %}<p>Approved by {{ who.get(run.approved_by_id, "someone") }} on {{ run.approved_at|localtime(store.timezone) }}.</p>{% endif %}
-{% block report_notice %}{% endblock %}
+{% if rep.daily_limit %}<p>Daily limit {{ rep.daily_limit.limit }}: {{ rep.daily_limit.available_at_start }} activation(s) were left today when this apply started; {{ rep.daily_limit.activated }} product(s) were set ACTIVE.</p>{% endif %}
+{% if rep.not_applied %}
+<section class="card">
+  <h2>Not applied ({{ rep.not_applied|length }})</h2>
+  <ul>{% for p in rep.not_applied %}<li>{{ p.title or p.product_id }}: {{ p.reason }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
 
 {% if rep %}
 {% set s = rep.summary %}

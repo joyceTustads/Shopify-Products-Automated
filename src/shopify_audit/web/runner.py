@@ -13,12 +13,15 @@ import os
 import threading
 from collections.abc import Callable
 from concurrent.futures import Executor, Future, ThreadPoolExecutor
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
+from ..apply import apply_store
 from ..checks.image_brand import BrandDetector, GoogleVisionBrandDetector, StubBrandDetector, build_detector
 from ..config import StoreConfig
 from ..context import AuditContext
@@ -30,11 +33,14 @@ from ..tokens import mask, remember
 from . import audit
 from .banned_words import matcher_from_db
 from .crypto import Crypto
-from .models import (KIND_DRY_RUN, STATUS_FAILED, STATUS_INTERRUPTED, STATUS_QUEUED, STATUS_RUNNING,
-                     STATUS_SKIPPED_BUSY, STATUS_SUCCEEDED, Run, Secret, Store, utcnow)
+from .models import (KIND_APPLY, KIND_DRY_RUN, STATUS_FAILED, STATUS_INTERRUPTED, STATUS_QUEUED, STATUS_RUNNING,
+                     STATUS_SKIPPED_BUSY, STATUS_SUCCEEDED, Activation, Run, Secret, Store, utcnow)
 from .stores import store_config
 
 log = logging.getLogger(__name__)
+
+# apply.py outcomes that mean "this write is now in the store"
+ACTIVATED = ("applied", "applied_confirmed_after_error")
 
 VISION_SECRET = "google_vision_api_key"
 VISION_ENV = "GOOGLE_VISION_API_KEY"
@@ -110,6 +116,7 @@ class JobRunner:
         self.gateway_factory = gateway_factory or (fixtures.gateway if fixtures else shopify_gateway)
         self.detector_factory = detector_factory or (fixtures.detector if fixtures else real_detector)
         self.executor = executor or ThreadPoolExecutor(max_workers=4, thread_name_prefix="audit-job")
+        self.clock: Callable[[], datetime] = utcnow  # tests move the clock to another day
 
     # ------------------------------------------------------------------------------------- starting jobs
 
@@ -221,9 +228,16 @@ class JobRunner:
                 s.commit()
                 ctx = self.build_context(s, store)
                 name, slug, kind = store.name, store.slug, run.kind
+                if kind == KIND_APPLY:
+                    source = s.get(Run, run.source_run_id) if run.source_run_id else None
+                    if source is None or not source.report or source.kind != KIND_DRY_RUN:
+                        raise ValueError("an apply needs the approved dry-run report")
+                    approved, tz, limit = source.report, store.timezone, store.daily_activation_limit
             # no database transaction is open while the pipeline talks to the store
             if kind == KIND_DRY_RUN:
                 self._dry_run(run_id, ctx, name, slug)
+            elif kind == KIND_APPLY:
+                self._apply(run_id, ctx, name, slug, store_id, approved, tz, limit)
             else:
                 raise ValueError(f"unknown job kind {kind}")
         except Exception as e:  # noqa: BLE001 - recorded on the run, never re-raised into the thread pool
@@ -235,11 +249,62 @@ class JobRunner:
 
     def _dry_run(self, run_id: int, ctx: AuditContext, name: str, slug: str) -> None:
         audits = audit_store(ctx)
-        report = build_report(name, slug, audits, mode="dry_run")
+        report = build_report(name, slug, audits, mode="dry_run", when=self.clock())
         self._finish(run_id, STATUS_SUCCEEDED, report=report)
         s_ = report["summary"]
         log.info("%s: dry run %s done: audited %s, would activate %s, blocked %s, flagged %s",
                  slug, run_id, s_["audited"], s_["would_activate"], s_["blocked"], s_["flagged"])
+
+    # ---------------------------------------------------------------------------------------- applying
+
+    def local_today(self, tz: str) -> date:
+        return self.clock().astimezone(ZoneInfo(tz)).date()
+
+    def activations_today(self, s: Session, store_id: int, tz: str) -> int:
+        return s.scalar(select(func.count(Activation.id)).where(
+            Activation.store_id == store_id, Activation.local_date == self.local_today(tz))) or 0
+
+    def _apply(self, run_id: int, ctx: AuditContext, name: str, slug: str, store_id: int,
+               approved: dict[str, Any], tz: str, limit: int) -> None:
+        """Apply the approved report's would-activate products with apply.py's apply_store (fresh re-audit,
+        read-before-write, no blind retries), one product at a time so the daily limit is never passed."""
+        with self.db() as s:
+            remaining = max(limit - self.activations_today(s, store_id, tz), 0)
+        wanted = sorted((p for p in approved.get("products", []) if p.get("outcome") == "would_activate"),
+                        key=lambda p: p["product_id"])
+        audits: list[Any] = []
+        results: dict[str, list[dict[str, str]]] = {}
+        not_applied: list[dict[str, str]] = []
+        activated = 0
+        for p in wanted:
+            if activated >= remaining:
+                reason = (f"daily activation limit reached ({limit} per day); it can be activated from a later "
+                          "dry run")
+                not_applied.append({"product_id": p["product_id"], "title": p.get("title", ""), "reason": reason})
+                continue
+            sub_audits, sub_results = apply_store(ctx, {"products": [p]})
+            audits += sub_audits
+            outcome = sub_results.get(p["product_id"], [])
+            results[p["product_id"]] = outcome
+            if not sub_audits:  # skipped before re-audit (deleted, or no longer archived)
+                not_applied.append({"product_id": p["product_id"], "title": p.get("title", ""),
+                                    "reason": "; ".join(o["detail"] for o in outcome) or "skipped"})
+            if any(o["kind"] == "activate" and o["result"] in ACTIVATED for o in outcome):
+                activated += 1
+                self._record_activation(store_id, run_id, p["product_id"], p.get("title", ""), tz)
+        report = build_report(name, slug, audits, mode="apply", apply_results=results, when=self.clock())
+        report["approved_report_generated_at"] = approved.get("generated_at")
+        report["daily_limit"] = {"limit": limit, "available_at_start": remaining, "activated": activated}
+        report["not_applied"] = not_applied
+        self._finish(run_id, STATUS_SUCCEEDED, report=report, activated=activated)
+        log.info("%s: apply %s done: activated %s of %s approved (limit %s, %s left at start)",
+                 slug, run_id, activated, len(wanted), limit, remaining)
+
+    def _record_activation(self, store_id: int, run_id: int, product_id: str, title: str, tz: str) -> None:
+        with self.db() as s:  # committed per product: the day's count survives a crash mid-run
+            s.add(Activation(store_id=store_id, run_id=run_id, product_id=product_id, product_title=title[:500],
+                             activated_at=self.clock(), local_date=self.local_today(tz)))
+            s.commit()
 
     def _finish(self, run_id: int, status: str, *, report: dict[str, Any] | None = None, error: str = "",
                 activated: int | None = None) -> None:

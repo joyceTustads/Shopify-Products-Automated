@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Approve dry run #{{ run.id }} · {{ store.name }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Approve and apply: {{ store.name }}</h1>
+  <a href="/runs/{{ run.id }}">Back to the report</a>
+</div>
+
+{% if problem %}
+<div class="errors" role="alert">{{ problem }}</div>
+{% else %}
+<section class="card">
+  <p>This applies the <strong>would-activate</strong> products from dry-run report <a href="/runs/{{ run.id }}">#{{ run.id }}</a>
+    ({{ run.created_at|localtime(store.timezone) }}, {{ store.timezone }}) to <strong>{{ store.shop_domain }}</strong>.
+    Blocked and flagged products are not touched.</p>
+  <ul>
+    <li>Each product is re-checked on fresh data right before writing. If it no longer passes, or its planned changes differ, it is skipped.</li>
+    <li>Every write is checked first and skipped if it's already done. A failed write is never retried blindly.</li>
+    <li>Daily limit: {{ store.daily_activation_limit }} per day. Used today: {{ used }}. <strong>Up to {{ [remaining, products|length]|min }}</strong>
+      of these {{ products|length }} products will be set ACTIVE now{% if products|length > remaining %}; the rest wait for a later dry run{% endif %}.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Products to apply ({{ products|length }})</h2>
+  <table class="table">
+    <thead><tr><th>#</th><th>Product</th><th>Planned changes</th></tr></thead>
+    <tbody>
+    {% for p in products %}
+      <tr{% if loop.index > remaining %} class="muted"{% endif %}>
+        <td>{{ loop.index }}</td>
+        <td>{{ p.title }}<br><code class="muted">{{ p.handle }}</code></td>
+        <td>{% for st in p.steps %}{% for c in st.changes %}{{ c.description }}<br>{% endfor %}{% endfor %}
+            {% if loop.index > remaining %}<em>over today's limit: not applied now</em>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<form method="post" action="/runs/{{ run.id }}/approve" class="card" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="confirm_slug">Type the store slug <code>{{ store.slug }}</code> to approve this report and apply it</label>
+  <input type="text" id="confirm_slug" name="confirm_slug" required>
+  <p><button type="submit" class="danger">Approve and apply</button></p>
+</form>
+{% endif %}
+{% endblock %}

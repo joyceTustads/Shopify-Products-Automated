@@ -78,8 +78,10 @@ def report(run_id: int, request: Request, outcome: str = "", user: User = Depend
     overview = [row for p, row in zip(products, rep.get("overview", []), strict=False) if p["product_id"] in shown_ids]
     who = users_by_id(db, {run.requested_by_id, run.approved_by_id})
     source = db.get(Run, run.source_run_id) if run.source_run_id else None
+    from .approve import approval_problem  # approve.py imports this module
+    can_approve = approval_problem(db, request.app.state.runner, run, store) is None
     return render(request, "report.html", run=run, store=store, rep=rep, products=shown, overview=overview,
-                  counts=counts, outcome=outcome, who=who, source=source)
+                  counts=counts, outcome=outcome, who=who, source=source, can_approve=can_approve)
 
 
 def _download_name(run: Run, store: Store, ext: str) -> str:

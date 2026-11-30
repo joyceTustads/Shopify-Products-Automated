@@ -7,8 +7,10 @@ from fastapi.responses import PlainTextResponse
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from .approve import pending_approval, store_activation_counts
 from .deps import current_user, get_db
 from .models import Store, User
+from .store_pages import latest_dry_run
 from .templating import render
 
 router = APIRouter()
@@ -22,5 +24,8 @@ def healthz(db: Session = Depends(get_db)):
 
 @router.get("/")
 def dashboard(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    runner = request.app.state.runner
     stores = db.scalars(select(Store).order_by(Store.name)).all()
-    return render(request, "dashboard.html", stores=stores)
+    rows = [{"store": s, "latest": latest_dry_run(db, s.id), "pending": pending_approval(db, runner, s)}
+            for s in stores]
+    return render(request, "dashboard.html", rows=rows, activated=store_activation_counts(db, runner, stores))

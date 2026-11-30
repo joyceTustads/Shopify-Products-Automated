@@ -5,19 +5,24 @@
   <h1>Stores</h1>
   <a class="button primary" href="/stores/new">Add store</a>
 </div>
-{% if stores %}
+{% if rows %}
 <div class="tablewrap">
 <table class="table">
-  <thead><tr><th>Store</th><th>Domain</th><th>Mode</th><th>Daily run</th><th>Limit</th><th>Status</th></tr></thead>
+  <thead><tr><th>Store</th><th>Mode</th><th>Daily run</th><th>Last dry run</th><th>Activated today</th><th>Status</th></tr></thead>
   <tbody>
-  {% for s in stores %}
+  {% for row in rows %}{% set s = row.store %}{% set l = row.latest %}
     <tr>
-      <td><a href="/stores/{{ s.slug }}">{{ s.name }}</a></td>
-      <td class="muted">{{ s.shop_domain }}</td>
+      <td><a href="/stores/{{ s.slug }}">{{ s.name }}</a><br><span class="muted">{{ s.shop_domain }}</span></td>
       <td><span class="badge mode-{{ s.mode }}">{{ s.mode }}</span></td>
-      <td>{{ s.run_time }} <span class="muted">{{ s.timezone }}</span></td>
-      <td>{{ s.daily_activation_limit }}/day</td>
+      <td>{{ s.run_time }} <span class="muted">{{ s.timezone }}</span>{% if next_runs and next_runs.get(s.id) %}<br><span class="muted">next {{ next_runs[s.id]|localtime(s.timezone) }}</span>{% endif %}</td>
+      <td>{% if l %}<a href="/runs/{{ l.id }}">{{ l.created_at|localtime(s.timezone) }}</a><br>
+            <span class="muted">{{ l.audited }} audited ·</span> <span class="badge would_activate">{{ l.would_activate }} activate</span>
+            <span class="badge blocked">{{ l.blocked }} blocked</span> <span class="badge flagged">{{ l.flagged }} flagged</span>
+            {% if row.pending %}<br><a class="badge warn" href="/runs/{{ row.pending.id }}/approve">waiting for approval</a>{% endif %}
+          {% else %}<span class="muted">none yet</span>{% endif %}</td>
+      <td>{{ activated.get(s.id, 0) }} / {{ s.daily_activation_limit }}</td>
       <td>{% if s.enabled %}enabled{% else %}<span class="badge bad">disabled</span>{% endif %}
+          {% if s.running_run_id %}<a class="badge running" href="/runs/{{ s.running_run_id }}">running</a>{% endif %}
           {% if not s.token_encrypted %}<span class="badge warn">no token</span>{% endif %}</td>
     </tr>
   {% endfor %}

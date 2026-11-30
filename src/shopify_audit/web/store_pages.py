@@ -76,10 +76,16 @@ def latest_dry_run(db: Session, store_id: int) -> Run | None:
 @router.get("/stores/{slug}")
 def store_page(slug: str, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     store = get_store(db, slug)
+    from .approve import pending_approval  # approve.py imports this module
+    runner = request.app.state.runner
     runs = db.scalars(select(Run).where(Run.store_id == store.id).order_by(Run.id.desc()).limit(8)).all()
-    ids = {r.requested_by_id for r in runs if r.requested_by_id}
+    latest = latest_dry_run(db, store.id)
+    ids = {r.requested_by_id for r in runs} | {latest.approved_by_id if latest else None}
+    ids = {i for i in ids if i}
     who = dict(db.execute(select(User.id, User.email).where(User.id.in_(ids))).all()) if ids else {}
-    return render(request, "store.html", store=store, runs=runs, who=who, latest=latest_dry_run(db, store.id))
+    return render(request, "store.html", store=store, runs=runs, who=who, latest=latest,
+                  pending=pending_approval(db, runner, store),
+                  activated_today=runner.activations_today(db, store.id, store.timezone))
 
 
 @router.get("/stores/{slug}/edit")

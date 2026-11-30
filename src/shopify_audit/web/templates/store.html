@@ -45,7 +45,13 @@
         <td><a href="/runs/{{ latest.id }}?outcome=flagged">{{ latest.flagged }}</a></td>
       </tr></tbody>
     </table>
-    {% block approve_box %}{% endblock %}
+    <p>Activated today: {{ activated_today }} of {{ store.daily_activation_limit }}.</p>
+    {% if pending %}
+      <p class="actions"><span class="badge warn">waiting for approval</span>
+        <a class="button danger" href="/runs/{{ pending.id }}/approve">Approve and apply</a></p>
+    {% elif latest.approved_by_id %}
+      <p><span class="badge ok">approved</span> by {{ who.get(latest.approved_by_id, "someone") }}</p>
+    {% endif %}
   {% else %}
     <p class="empty">No dry run yet.</p>
   {% endif %}
