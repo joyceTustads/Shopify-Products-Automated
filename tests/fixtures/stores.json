@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "api_version": "2026-10",
+  "banned_words_file": "../../config/banned_words.txt",
+  "stores": [
+    {
+      "name": "Test Store",
+      "slug": "test-store",
+      "shop_domain": "test-store.myshopify.com",
+      "token_env": "SHOPIFY_TOKEN_TEST_STORE",
+      "rules_file": "../../config/rules/nb-clothing.json",
+      "brand_detector": {"type": "stub"}
+    }
+  ]
+}

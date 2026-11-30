@@ -1,0 +1,41 @@
+{
+  "_comment": "Format rules for a Norwegian clothing store, derived from config/reference/products_export.csv. Edit to change a business rule.",
+  "body_keys": ["Type", "Passform", "Farge", "Materiale", "Vaskeanvisning", "Pakkeinnhold"],
+  "required_metafields": [],
+  "color_option_names": ["Farge", "Color", "Colour"],
+  "product_types": {
+    "Jakke": {
+      "clothing": true,
+      "options": ["Farge", "Størrelse"],
+      "collection": {"kind": "gendered", "name": "Jakker"}
+    },
+    "Bukse": {
+      "clothing": true,
+      "options": ["Farge", "Størrelse"],
+      "collection": {"kind": "gendered", "name": "Bukser"}
+    },
+    "Home Accessories": {
+      "clothing": false,
+      "options": null,
+      "collection": {"kind": "fixed", "name": "Home Accessories"}
+    },
+    "Car Essentials": {
+      "clothing": false,
+      "options": null,
+      "collection": {"kind": "fixed", "name": "Car Essentials"}
+    },
+    "Outdoor Decoration": {
+      "clothing": false,
+      "options": null,
+      "collection": {"kind": "fixed", "name": "Outdoor Decoration"}
+    }
+  },
+  "gender_terms": {
+    "menn": ["menn", "herre", "herrer", "gutt", "gutter"],
+    "kvinner": ["kvinner", "dame", "damer", "jente", "jenter"]
+  },
+  "gendered_collection_template": "{name} til {gender}",
+  "handle_transliteration": {"æ": "ae", "ø": "o", "å": "a"},
+  "plural_suffixes": ["s", "er", "e"],
+  "channels_exclude": ["Point of Sale"]
+}

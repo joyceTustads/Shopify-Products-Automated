@@ -1,0 +1,1680 @@
+{
+ "_comment": "In-memory demo store for `shopify-audit audit --fixtures tests/fixtures/demo_store`. Rebuild with tests/fixtures/build_demo_store.py.",
+ "products": [
+  {
+   "id": "gid://shopify/Product/1",
+   "title": "Bomberjakke med ribbestrikket krage til menn",
+   "handle": "bomber-jacket-123",
+   "descriptionHtml": "<p>Stilren bomberjakke med ribbestrikket krage til menn.</p>\n<ul>\n<li>Type: Jakke</li>\n<li>Passform: Normal passform</li>\n<li>Farge: Svart</li>\n<li>Materiale: 85% Polyester, 15% Bomull</li>\n<li>Vaskeanvisning: Maskinvask kaldt</li>\n<li>Pakkeinnhold: 1 Jakke</li>\n</ul>",
+   "vendor": "Supplier Ltd",
+   "productType": "Jakke",
+   "tags": [
+    "Jakker til menn"
+   ],
+   "status": "ARCHIVED",
+   "publishedAt": "2026-01-10T10:00:00Z",
+   "seo": {
+    "title": null,
+    "description": null
+   },
+   "options": [
+    {
+     "name": "Farge",
+     "optionValues": [
+      {
+       "name": "Svart"
+      }
+     ]
+    },
+    {
+     "name": "Størrelse",
+     "optionValues": [
+      {
+       "name": "S"
+      },
+      {
+       "name": "M"
+      },
+      {
+       "name": "L"
+      },
+      {
+       "name": "XL"
+      },
+      {
+       "name": "2XL"
+      }
+     ]
+    }
+   ],
+   "metafields": {
+    "nodes": []
+   },
+   "collections": {
+    "nodes": []
+   },
+   "resourcePublications": {
+    "nodes": [
+     {
+      "isPublished": true,
+      "publication": {
+       "id": "gid://shopify/Publication/1"
+      }
+     }
+    ]
+   },
+   "media": {
+    "nodes": [
+     {
+      "id": "gid://shopify/MediaImage/11",
+      "alt": "",
+      "mediaContentType": "IMAGE",
+      "image": {
+       "url": "https://cdn.example.test/files/bomber_svart_1.jpg",
+       "width": 900,
+       "height": 900
+      }
+     },
+     {
+      "id": "gid://shopify/MediaImage/12",
+      "alt": "",
+      "mediaContentType": "IMAGE",
+      "image": {
+       "url": "https://cdn.example.test/files/bomber_svart_2.jpg",
+       "width": 900,
+       "height": 900
+      }
+     }
+    ]
+   },
+   "variants": {
+    "nodes": [
+     {
+      "id": "gid://shopify/ProductVariant/100",
+      "title": "Svart / S",
+      "sku": "SKU-1-00",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Svart"
+       },
+       {
+        "name": "Størrelse",
+        "value": "S"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/101",
+      "title": "Svart / M",
+      "sku": "SKU-1-01",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Svart"
+       },
+       {
+        "name": "Størrelse",
+        "value": "M"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/102",
+      "title": "Svart / L",
+      "sku": "SKU-1-02",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Svart"
+       },
+       {
+        "name": "Størrelse",
+        "value": "L"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/103",
+      "title": "Svart / XL",
+      "sku": "SKU-1-03",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Svart"
+       },
+       {
+        "name": "Størrelse",
+        "value": "XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/104",
+      "title": "Svart / 2XL",
+      "sku": "SKU-1-04",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Svart"
+       },
+       {
+        "name": "Størrelse",
+        "value": "2XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Product/2",
+   "title": "Klassiske chinos med rett snitt til menn",
+   "handle": "klassiske-chinos-med-rett-snitt-til-menn",
+   "descriptionHtml": "<p>Stilren chinos i pr3mium kvalitet, sup3r k0mfortabel.</p>\n<ul>\n<li>Type: Bukse</li>\n<li>Passform: Normal passform</li>\n<li>Farge: Beige</li>\n<li>Materiale: 85% Polyester, 15% Bomull</li>\n<li>Vaskeanvisning: Maskinvask kaldt</li>\n<li>Pakkeinnhold: 1 Bukse</li>\n</ul>",
+   "vendor": "Example Store",
+   "productType": "Bukse",
+   "tags": [
+    "Bukser til menn"
+   ],
+   "status": "ARCHIVED",
+   "publishedAt": null,
+   "seo": {
+    "title": null,
+    "description": null
+   },
+   "options": [
+    {
+     "name": "Farge",
+     "optionValues": [
+      {
+       "name": "Beige"
+      }
+     ]
+    },
+    {
+     "name": "Størrelse",
+     "optionValues": [
+      {
+       "name": "S"
+      },
+      {
+       "name": "M"
+      },
+      {
+       "name": "L"
+      },
+      {
+       "name": "XL"
+      },
+      {
+       "name": "2XL"
+      }
+     ]
+    }
+   ],
+   "metafields": {
+    "nodes": []
+   },
+   "collections": {
+    "nodes": []
+   },
+   "resourcePublications": {
+    "nodes": []
+   },
+   "media": {
+    "nodes": [
+     {
+      "id": "gid://shopify/MediaImage/21",
+      "alt": "",
+      "mediaContentType": "IMAGE",
+      "image": {
+       "url": "https://cdn.example.test/files/chinos_beige_1.jpg",
+       "width": 900,
+       "height": 900
+      }
+     }
+    ]
+   },
+   "variants": {
+    "nodes": [
+     {
+      "id": "gid://shopify/ProductVariant/200",
+      "title": "Beige / S",
+      "sku": "SKU-2-00",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Beige"
+       },
+       {
+        "name": "Størrelse",
+        "value": "S"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/201",
+      "title": "Beige / M",
+      "sku": "SKU-2-01",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Beige"
+       },
+       {
+        "name": "Størrelse",
+        "value": "M"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/202",
+      "title": "Beige / L",
+      "sku": "SKU-2-02",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Beige"
+       },
+       {
+        "name": "Størrelse",
+        "value": "L"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/203",
+      "title": "Beige / XL",
+      "sku": "SKU-2-03",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Beige"
+       },
+       {
+        "name": "Størrelse",
+        "value": "XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/204",
+      "title": "Beige / 2XL",
+      "sku": "SKU-2-04",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Beige"
+       },
+       {
+        "name": "Størrelse",
+        "value": "2XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Product/3",
+   "title": "Denimjakke med brystlommer til kvinner",
+   "handle": "denimjakke-med-brystlommer-til-kvinner",
+   "descriptionHtml": "<p>Stilren denimjakke med brystlommer til kvinner.</p>\n<ul>\n<li>Type: Jakke</li>\n<li>Passform: Normal passform</li>\n<li>Farge: Blå</li>\n<li>Materiale: 85% Polyester, 15% Bomull</li>\n<li>Vaskeanvisning: Maskinvask kaldt</li>\n<li>Pakkeinnhold: 1 Jakke</li>\n</ul>",
+   "vendor": "Example Store",
+   "productType": "Jakke",
+   "tags": [
+    "Jakker til kvinner"
+   ],
+   "status": "ARCHIVED",
+   "publishedAt": null,
+   "seo": {
+    "title": null,
+    "description": null
+   },
+   "options": [
+    {
+     "name": "Farge",
+     "optionValues": [
+      {
+       "name": "Blå"
+      }
+     ]
+    },
+    {
+     "name": "Størrelse",
+     "optionValues": [
+      {
+       "name": "S"
+      },
+      {
+       "name": "M"
+      },
+      {
+       "name": "L"
+      },
+      {
+       "name": "XL"
+      },
+      {
+       "name": "2XL"
+      }
+     ]
+    }
+   ],
+   "metafields": {
+    "nodes": []
+   },
+   "collections": {
+    "nodes": []
+   },
+   "resourcePublications": {
+    "nodes": []
+   },
+   "media": {
+    "nodes": [
+     {
+      "id": "gid://shopify/MediaImage/31",
+      "alt": "",
+      "mediaContentType": "IMAGE",
+      "image": {
+       "url": "https://cdn.example.test/files/logo_jacket_1.jpg",
+       "width": 900,
+       "height": 900
+      }
+     }
+    ]
+   },
+   "variants": {
+    "nodes": [
+     {
+      "id": "gid://shopify/ProductVariant/300",
+      "title": "Blå / S",
+      "sku": "SKU-3-00",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Blå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "S"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/301",
+      "title": "Blå / M",
+      "sku": "SKU-3-01",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Blå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "M"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/302",
+      "title": "Blå / L",
+      "sku": "SKU-3-02",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Blå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "L"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/303",
+      "title": "Blå / XL",
+      "sku": "SKU-3-03",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Blå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/304",
+      "title": "Blå / 2XL",
+      "sku": "SKU-3-04",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Blå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "2XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Product/4",
+   "title": "Kort trenchcoat med belte til kvinner",
+   "handle": "kort-trenchcoat-med-belte-til-kvinner",
+   "descriptionHtml": "<p>Stilren kort trenchcoat med belte til kvinner.</p>\n<ul>\n<li>Type: Jakke</li>\n<li>Passform: Normal passform</li>\n<li>Farge: Beige</li>\n<li>Materiale: 85% Polyester, 15% Bomull</li>\n<li>Vaskeanvisning: Maskinvask kaldt</li>\n<li>Pakkeinnhold: 1 Jakke</li>\n</ul>",
+   "vendor": "Example Store",
+   "productType": "Jakke",
+   "tags": [
+    "Jakker til kvinner"
+   ],
+   "status": "ARCHIVED",
+   "publishedAt": null,
+   "seo": {
+    "title": null,
+    "description": null
+   },
+   "options": [
+    {
+     "name": "Farge",
+     "optionValues": [
+      {
+       "name": "Beige"
+      }
+     ]
+    },
+    {
+     "name": "Størrelse",
+     "optionValues": [
+      {
+       "name": "S"
+      },
+      {
+       "name": "M"
+      },
+      {
+       "name": "L"
+      },
+      {
+       "name": "XL"
+      },
+      {
+       "name": "2XL"
+      }
+     ]
+    }
+   ],
+   "metafields": {
+    "nodes": []
+   },
+   "collections": {
+    "nodes": []
+   },
+   "resourcePublications": {
+    "nodes": []
+   },
+   "media": {
+    "nodes": [
+     {
+      "id": "gid://shopify/MediaImage/41",
+      "alt": "",
+      "mediaContentType": "IMAGE",
+      "image": {
+       "url": "https://cdn.example.test/files/unclear_coat_1.jpg",
+       "width": 900,
+       "height": 900
+      }
+     }
+    ]
+   },
+   "variants": {
+    "nodes": [
+     {
+      "id": "gid://shopify/ProductVariant/400",
+      "title": "Beige / S",
+      "sku": "SKU-4-00",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Beige"
+       },
+       {
+        "name": "Størrelse",
+        "value": "S"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/401",
+      "title": "Beige / M",
+      "sku": "SKU-4-01",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Beige"
+       },
+       {
+        "name": "Størrelse",
+        "value": "M"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/402",
+      "title": "Beige / L",
+      "sku": "SKU-4-02",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Beige"
+       },
+       {
+        "name": "Størrelse",
+        "value": "L"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/403",
+      "title": "Beige / XL",
+      "sku": "SKU-4-03",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Beige"
+       },
+       {
+        "name": "Størrelse",
+        "value": "XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/404",
+      "title": "Beige / 2XL",
+      "sku": "SKU-4-04",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Beige"
+       },
+       {
+        "name": "Størrelse",
+        "value": "2XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Product/5",
+   "title": "Joggebukser med snøring i livet til menn",
+   "handle": "joggebukser-med-snoring-i-livet-til-menn",
+   "descriptionHtml": "<p>Stilren joggebukser med snøring i livet til menn.</p>\n<ul>\n<li>Type: Bukse</li>\n<li>Passform: Normal passform</li>\n<li>Farge: Grå</li>\n<li>Materiale: 85% Polyester, 15% Bomull</li>\n<li>Vaskeanvisning: Maskinvask kaldt</li>\n<li>Pakkeinnhold: 1 Bukse</li>\n</ul>",
+   "vendor": "Example Store",
+   "productType": "Bukse",
+   "tags": [
+    "Bukser til menn"
+   ],
+   "status": "ARCHIVED",
+   "publishedAt": null,
+   "seo": {
+    "title": null,
+    "description": null
+   },
+   "options": [
+    {
+     "name": "Farge",
+     "optionValues": [
+      {
+       "name": "Grå"
+      }
+     ]
+    },
+    {
+     "name": "Størrelse",
+     "optionValues": [
+      {
+       "name": "S"
+      },
+      {
+       "name": "M"
+      },
+      {
+       "name": "L"
+      },
+      {
+       "name": "XL"
+      },
+      {
+       "name": "2XL"
+      }
+     ]
+    }
+   ],
+   "metafields": {
+    "nodes": []
+   },
+   "collections": {
+    "nodes": []
+   },
+   "resourcePublications": {
+    "nodes": []
+   },
+   "media": {
+    "nodes": [
+     {
+      "id": "gid://shopify/MediaImage/51",
+      "alt": "",
+      "mediaContentType": "IMAGE",
+      "image": {
+       "url": "https://cdn.example.test/files/blurry_pants_1.jpg",
+       "width": 900,
+       "height": 900
+      }
+     }
+    ]
+   },
+   "variants": {
+    "nodes": [
+     {
+      "id": "gid://shopify/ProductVariant/500",
+      "title": "Grå / S",
+      "sku": "SKU-5-00",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Grå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "S"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/501",
+      "title": "Grå / M",
+      "sku": "SKU-5-01",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Grå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "M"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/502",
+      "title": "Grå / L",
+      "sku": "SKU-5-02",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Grå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "L"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/503",
+      "title": "Grå / XL",
+      "sku": "SKU-5-03",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Grå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/504",
+      "title": "Grå / 2XL",
+      "sku": "SKU-5-04",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Grå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "2XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Product/6",
+   "title": "Vide dressbukser med høyt liv til kvinner",
+   "handle": "vide-dressbukser-med-hoyt-liv-til-kvinner",
+   "descriptionHtml": "<p>Stilren vide dressbukser med høyt liv til kvinner.</p>\n<ul>\n<li>Type: Bukse</li>\n<li>Passform: Normal passform</li>\n<li>Farge: Svart</li>\n<li>Materiale: 85% Polyester, 15% Bomull</li>\n<li>Vaskeanvisning: Maskinvask kaldt</li>\n<li>Pakkeinnhold: 1 Bukse</li>\n</ul>",
+   "vendor": "Example Store",
+   "productType": "Bukse",
+   "tags": [
+    "Bukser til kvinner"
+   ],
+   "status": "ARCHIVED",
+   "publishedAt": null,
+   "seo": {
+    "title": null,
+    "description": null
+   },
+   "options": [
+    {
+     "name": "Farge",
+     "optionValues": [
+      {
+       "name": "Svart"
+      }
+     ]
+    },
+    {
+     "name": "Størrelse",
+     "optionValues": [
+      {
+       "name": "S"
+      },
+      {
+       "name": "M"
+      },
+      {
+       "name": "L"
+      },
+      {
+       "name": "XL"
+      },
+      {
+       "name": "2XL"
+      }
+     ]
+    }
+   ],
+   "metafields": {
+    "nodes": []
+   },
+   "collections": {
+    "nodes": []
+   },
+   "resourcePublications": {
+    "nodes": []
+   },
+   "media": {
+    "nodes": [
+     {
+      "id": "gid://shopify/MediaImage/61",
+      "alt": "",
+      "mediaContentType": "IMAGE",
+      "image": {
+       "url": "https://cdn.example.test/files/jeans_1.jpg",
+       "width": 900,
+       "height": 900
+      }
+     }
+    ]
+   },
+   "variants": {
+    "nodes": [
+     {
+      "id": "gid://shopify/ProductVariant/600",
+      "title": "Svart / S",
+      "sku": "SKU-6-00",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Svart"
+       },
+       {
+        "name": "Størrelse",
+        "value": "S"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/601",
+      "title": "Svart / M",
+      "sku": "SKU-6-01",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Svart"
+       },
+       {
+        "name": "Størrelse",
+        "value": "M"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/602",
+      "title": "Svart / L",
+      "sku": "SKU-6-02",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Svart"
+       },
+       {
+        "name": "Størrelse",
+        "value": "L"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/603",
+      "title": "Svart / XL",
+      "sku": "SKU-6-03",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Svart"
+       },
+       {
+        "name": "Størrelse",
+        "value": "XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/604",
+      "title": "Svart / 2XL",
+      "sku": "SKU-6-04",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Svart"
+       },
+       {
+        "name": "Størrelse",
+        "value": "2XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Product/7",
+   "title": "Oljebehandlet parkas med hette til kvinner",
+   "handle": "parkas-old",
+   "descriptionHtml": "<p>Stilren oljebehandlet parkas med hette til kvinner.</p>\n<ul>\n<li>Type: Jakke</li>\n<li>Passform: Normal passform</li>\n<li>Farge: Grønn</li>\n<li>Materiale: 85% Polyester, 15% Bomull</li>\n<li>Vaskeanvisning: Maskinvask kaldt</li>\n<li>Pakkeinnhold: 1 Jakke</li>\n</ul>",
+   "vendor": "Example Store",
+   "productType": "Jakke",
+   "tags": [
+    "Jakker til kvinner"
+   ],
+   "status": "ARCHIVED",
+   "publishedAt": null,
+   "seo": {
+    "title": null,
+    "description": null
+   },
+   "options": [
+    {
+     "name": "Farge",
+     "optionValues": [
+      {
+       "name": "Grønn"
+      }
+     ]
+    },
+    {
+     "name": "Størrelse",
+     "optionValues": [
+      {
+       "name": "S"
+      },
+      {
+       "name": "M"
+      },
+      {
+       "name": "L"
+      },
+      {
+       "name": "XL"
+      },
+      {
+       "name": "2XL"
+      }
+     ]
+    }
+   ],
+   "metafields": {
+    "nodes": []
+   },
+   "collections": {
+    "nodes": []
+   },
+   "resourcePublications": {
+    "nodes": []
+   },
+   "media": {
+    "nodes": [
+     {
+      "id": "gid://shopify/MediaImage/71",
+      "alt": "",
+      "mediaContentType": "IMAGE",
+      "image": {
+       "url": "https://cdn.example.test/files/parkas_1.jpg",
+       "width": 900,
+       "height": 900
+      }
+     }
+    ]
+   },
+   "variants": {
+    "nodes": [
+     {
+      "id": "gid://shopify/ProductVariant/700",
+      "title": "Grønn / S",
+      "sku": "SKU-7-00",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Grønn"
+       },
+       {
+        "name": "Størrelse",
+        "value": "S"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/701",
+      "title": "Grønn / M",
+      "sku": "SKU-7-01",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Grønn"
+       },
+       {
+        "name": "Størrelse",
+        "value": "M"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/702",
+      "title": "Grønn / L",
+      "sku": "SKU-7-02",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Grønn"
+       },
+       {
+        "name": "Størrelse",
+        "value": "L"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/703",
+      "title": "Grønn / XL",
+      "sku": "SKU-7-03",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Grønn"
+       },
+       {
+        "name": "Størrelse",
+        "value": "XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/704",
+      "title": "Grønn / 2XL",
+      "sku": "SKU-7-04",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Grønn"
+       },
+       {
+        "name": "Størrelse",
+        "value": "2XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Product/8",
+   "title": "Overshirt i bomullsblanding til menn",
+   "handle": "overshirt-i-bomullsblanding-til-menn",
+   "descriptionHtml": "<p>Stilren overshirt i bomullsblanding til menn.</p>\n<ul>\n<li>Type: Jakke</li>\n<li>Passform: Normal passform</li>\n<li>Farge: Rød / Blå</li>\n<li>Materiale: 85% Polyester, 15% Bomull</li>\n<li>Vaskeanvisning: Maskinvask kaldt</li>\n<li>Pakkeinnhold: 1 Jakke</li>\n</ul>",
+   "vendor": "Example Store",
+   "productType": "Jakke",
+   "tags": [
+    "Jakker til menn"
+   ],
+   "status": "ARCHIVED",
+   "publishedAt": null,
+   "seo": {
+    "title": null,
+    "description": null
+   },
+   "options": [
+    {
+     "name": "Farge",
+     "optionValues": [
+      {
+       "name": "Rød"
+      },
+      {
+       "name": "Blå"
+      }
+     ]
+    },
+    {
+     "name": "Størrelse",
+     "optionValues": [
+      {
+       "name": "S"
+      },
+      {
+       "name": "M"
+      },
+      {
+       "name": "L"
+      },
+      {
+       "name": "XL"
+      },
+      {
+       "name": "2XL"
+      }
+     ]
+    }
+   ],
+   "metafields": {
+    "nodes": []
+   },
+   "collections": {
+    "nodes": []
+   },
+   "resourcePublications": {
+    "nodes": []
+   },
+   "media": {
+    "nodes": [
+     {
+      "id": "gid://shopify/MediaImage/81",
+      "alt": "",
+      "mediaContentType": "IMAGE",
+      "image": {
+       "url": "https://cdn.example.test/files/multi_1.jpg",
+       "width": 900,
+       "height": 900
+      }
+     },
+     {
+      "id": "gid://shopify/MediaImage/82",
+      "alt": "",
+      "mediaContentType": "IMAGE",
+      "image": {
+       "url": "https://cdn.example.test/files/multi_2.jpg",
+       "width": 900,
+       "height": 900
+      }
+     }
+    ]
+   },
+   "variants": {
+    "nodes": [
+     {
+      "id": "gid://shopify/ProductVariant/800",
+      "title": "Rød / S",
+      "sku": "SKU-8-00",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Rød"
+       },
+       {
+        "name": "Størrelse",
+        "value": "S"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/801",
+      "title": "Rød / M",
+      "sku": "SKU-8-01",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Rød"
+       },
+       {
+        "name": "Størrelse",
+        "value": "M"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/802",
+      "title": "Rød / L",
+      "sku": "SKU-8-02",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Rød"
+       },
+       {
+        "name": "Størrelse",
+        "value": "L"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/803",
+      "title": "Rød / XL",
+      "sku": "SKU-8-03",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Rød"
+       },
+       {
+        "name": "Størrelse",
+        "value": "XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/804",
+      "title": "Rød / 2XL",
+      "sku": "SKU-8-04",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Rød"
+       },
+       {
+        "name": "Størrelse",
+        "value": "2XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/810",
+      "title": "Blå / S",
+      "sku": "SKU-8-10",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Blå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "S"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/811",
+      "title": "Blå / M",
+      "sku": "SKU-8-11",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Blå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "M"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/812",
+      "title": "Blå / L",
+      "sku": "SKU-8-12",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Blå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "L"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/813",
+      "title": "Blå / XL",
+      "sku": "SKU-8-13",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Blå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     },
+     {
+      "id": "gid://shopify/ProductVariant/814",
+      "title": "Blå / 2XL",
+      "sku": "SKU-8-14",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Blå"
+       },
+       {
+        "name": "Størrelse",
+        "value": "2XL"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Product/9",
+   "title": "Bordlampe i messing",
+   "handle": "bordlampe-i-messing",
+   "descriptionHtml": "<p>Stilren bordlampe i messing.</p>\n<ul>\n<li>Type: Lampe</li>\n<li>Passform: Normal passform</li>\n<li>Farge: Gull</li>\n<li>Materiale: 85% Polyester, 15% Bomull</li>\n<li>Vaskeanvisning: Maskinvask kaldt</li>\n<li>Pakkeinnhold: 1 Lampe</li>\n</ul>",
+   "vendor": "Example Store",
+   "productType": "Home Accessories",
+   "tags": [
+    "Home Accessories"
+   ],
+   "status": "ARCHIVED",
+   "publishedAt": null,
+   "seo": {
+    "title": null,
+    "description": null
+   },
+   "options": [
+    {
+     "name": "Farge",
+     "optionValues": [
+      {
+       "name": "Gull"
+      }
+     ]
+    }
+   ],
+   "metafields": {
+    "nodes": []
+   },
+   "collections": {
+    "nodes": []
+   },
+   "resourcePublications": {
+    "nodes": []
+   },
+   "media": {
+    "nodes": [
+     {
+      "id": "gid://shopify/MediaImage/91",
+      "alt": "",
+      "mediaContentType": "IMAGE",
+      "image": {
+       "url": "https://cdn.example.test/files/lamp_1.jpg",
+       "width": 900,
+       "height": 900
+      }
+     }
+    ]
+   },
+   "variants": {
+    "nodes": [
+     {
+      "id": "gid://shopify/ProductVariant/900",
+      "title": "Gull",
+      "sku": "SKU-9-00",
+      "price": "499.00",
+      "selectedOptions": [
+       {
+        "name": "Farge",
+        "value": "Gull"
+       }
+      ],
+      "media": {
+       "nodes": []
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "collections": [
+  {
+   "id": "gid://shopify/Collection/1",
+   "title": "Jakker til menn",
+   "handle": "jakker-til-menn"
+  },
+  {
+   "id": "gid://shopify/Collection/2",
+   "title": "Jakker til kvinner",
+   "handle": "jakker-til-kvinner"
+  },
+  {
+   "id": "gid://shopify/Collection/3",
+   "title": "Bukser til menn",
+   "handle": "bukser-til-menn"
+  },
+  {
+   "id": "gid://shopify/Collection/4",
+   "title": "Bukse til kvinner",
+   "handle": "bukse-til-kvinner"
+  }
+ ],
+ "publications": [
+  {
+   "id": "gid://shopify/Publication/1",
+   "name": "Online Store"
+  },
+  {
+   "id": "gid://shopify/Publication/2",
+   "name": "Shop"
+  },
+  {
+   "id": "gid://shopify/Publication/3",
+   "name": "Point of Sale"
+  },
+  {
+   "id": "gid://shopify/Publication/4",
+   "name": "Google & YouTube"
+  }
+ ],
+ "other_handles": {
+  "oljebehandlet-parkas-med-hette-til-kvinner": "gid://shopify/Product/999"
+ },
+ "redirects": {},
+ "images": {
+  "https://cdn.example.test/files/bomber_svart_1.jpg": "bomber_svart_1.jpg",
+  "https://cdn.example.test/files/bomber_svart_2.jpg": "bomber_svart_2.jpg",
+  "https://cdn.example.test/files/chinos_beige_1.jpg": "chinos_beige_1.jpg",
+  "https://cdn.example.test/files/logo_jacket_1.jpg": "logo_jacket_1.jpg",
+  "https://cdn.example.test/files/unclear_coat_1.jpg": "unclear_coat_1.jpg",
+  "https://cdn.example.test/files/blurry_pants_1.jpg": "blurry_pants_1.jpg",
+  "https://cdn.example.test/files/parkas_1.jpg": "parkas_1.jpg",
+  "https://cdn.example.test/files/jeans_1.jpg": "jeans_1.jpg",
+  "https://cdn.example.test/files/multi_1.jpg": "multi_1.jpg",
+  "https://cdn.example.test/files/multi_2.jpg": "multi_2.jpg",
+  "https://cdn.example.test/files/lamp_1.jpg": "lamp_1.jpg"
+ },
+ "brand_results": {
+  "https://cdn.example.test/files/bomber_svart_1.jpg": {
+   "verdict": "clean",
+   "confidence": 0.95,
+   "reasons": [
+    "fixture: no logo found"
+   ]
+  },
+  "https://cdn.example.test/files/bomber_svart_2.jpg": {
+   "verdict": "clean",
+   "confidence": 0.95,
+   "reasons": [
+    "fixture: no logo found"
+   ]
+  },
+  "https://cdn.example.test/files/chinos_beige_1.jpg": {
+   "verdict": "clean",
+   "confidence": 0.95,
+   "reasons": [
+    "fixture: no logo found"
+   ]
+  },
+  "https://cdn.example.test/files/blurry_pants_1.jpg": {
+   "verdict": "clean",
+   "confidence": 0.95,
+   "reasons": [
+    "fixture: no logo found"
+   ]
+  },
+  "https://cdn.example.test/files/parkas_1.jpg": {
+   "verdict": "clean",
+   "confidence": 0.95,
+   "reasons": [
+    "fixture: no logo found"
+   ]
+  },
+  "https://cdn.example.test/files/jeans_1.jpg": {
+   "verdict": "clean",
+   "confidence": 0.95,
+   "reasons": [
+    "fixture: no logo found"
+   ]
+  },
+  "https://cdn.example.test/files/multi_1.jpg": {
+   "verdict": "clean",
+   "confidence": 0.95,
+   "reasons": [
+    "fixture: no logo found"
+   ]
+  },
+  "https://cdn.example.test/files/multi_2.jpg": {
+   "verdict": "clean",
+   "confidence": 0.95,
+   "reasons": [
+    "fixture: no logo found"
+   ]
+  },
+  "https://cdn.example.test/files/lamp_1.jpg": {
+   "verdict": "clean",
+   "confidence": 0.95,
+   "reasons": [
+    "fixture: no logo found"
+   ]
+  },
+  "https://cdn.example.test/files/logo_jacket_1.jpg": {
+   "verdict": "branded",
+   "confidence": 0.91,
+   "reasons": [
+    "fixture: logo detected: Levi's (score 0.91)"
+   ]
+  }
+ }
+}

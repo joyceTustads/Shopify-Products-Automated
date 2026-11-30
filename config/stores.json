@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "api_version": "2026-10",
+  "banned_words_file": "banned_words.txt",
+  "stores": [
+    {
+      "name": "Example Store",
+      "slug": "example-store",
+      "shop_domain": "example-store.myshopify.com",
+      "token_env": "SHOPIFY_TOKEN_EXAMPLE_STORE",
+      "rules_file": "rules/nb-clothing.json",
+      "banned_word_languages": null,
+      "image_quality": {
+        "good_min_side": 800,
+        "good_min_sharpness": 100.0,
+        "very_low_min_side": 300,
+        "very_low_sharpness": 15.0,
+        "very_low_contrast": 8.0
+      },
+      "brand_detector": {
+        "type": "google_vision",
+        "api_key_env": "GOOGLE_VISION_API_KEY",
+        "logo_branded_score": 0.6,
+        "logo_unclear_score": 0.3,
+        "brand_watchlist": []
+      }
+    }
+  ]
+}

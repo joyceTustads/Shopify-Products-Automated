@@ -1,0 +1,68 @@
+"""Token handling. Tokens come only from environment variables and are never printed."""
+
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+# Shopify Admin tokens (shpat_, shpca_, shppa_ ...) and Google API keys (AIza...).
+_TOKEN_PATTERNS = [
+    re.compile(r"shp[a-z]{2}_[A-Za-z0-9]{8,}"),
+    re.compile(r"AIza[0-9A-Za-z\-_]{20,}"),
+]
+
+_known: set[str] = set()
+
+
+class MissingSecretError(RuntimeError):
+    pass
+
+
+def read_secret(env_name: str) -> str:
+    """Read a secret from the environment and remember it so it can be masked later."""
+    value = os.environ.get(env_name, "").strip()
+    if not value:
+        raise MissingSecretError(
+            f"Environment variable {env_name} is not set. "
+            f"Set it in your shell before running (see README, 'Create a per-store token')."
+        )
+    _known.add(value)
+    return value
+
+
+def load_env_file(path: str | Path = ".env") -> list[str]:
+    """Load NAME=value lines from a local .env file (git-ignored) into the environment.
+
+    Variables that are already set win. Returns the variable names loaded (never the values).
+    """
+    p = Path(path)
+    if not p.is_file():
+        return []
+    loaded = []
+    for raw in p.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        name = name.strip().removeprefix("export ").strip()
+        value = value.strip().strip('"').strip("'")
+        if name and value and name not in os.environ:
+            os.environ[name] = value
+            loaded.append(name)
+    return loaded
+
+
+def mask(text: object) -> str:
+    """Replace every known secret, and anything shaped like a token, with a masked form."""
+    s = str(text)
+    for secret in sorted(_known, key=len, reverse=True):
+        if secret and secret in s:
+            s = s.replace(secret, _masked(secret))
+    for pat in _TOKEN_PATTERNS:
+        s = pat.sub(lambda m: _masked(m.group(0)), s)
+    return s
+
+
+def _masked(secret: str) -> str:
+    return secret[:4] + "****" if len(secret) > 8 else "****"

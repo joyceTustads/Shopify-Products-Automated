@@ -1,0 +1,15 @@
+# Runtime dependencies, pinned exactly. Transitive pins from `pip freeze` on 2026-11-30.
+httpx==0.29.0
+pillow==13.0.0
+opencv-python-headless==5.1.0.95
+numpy==2.5.5
+pandas==3.1.1
+# transitive
+anyio==4.16.0
+certifi==2026.11.20
+h11==0.16.0
+httpcore==1.0.9
+idna==3.20
+python-dateutil==4.0.0
+typing_extensions==4.16.0
+tzdata==2026.6

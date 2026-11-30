@@ -1,0 +1,225 @@
+# Banned words. Generated from "Banned words.xlsx" (only the "Banned words" section; the "Translations" section is not enforced).
+# Format: LANGUAGE<TAB>term. One term per line. Lines starting with # are comments.
+# Matching covers case, plurals and other inflections (feature/features/featured/featuring),
+# spacing tricks (f e a t u r e, feat-ure) and symbol substitutions (f3atur3, b@d).
+
+# --- EN ---
+EN	luxurious
+EN	luxury
+EN	premium
+EN	durable
+EN	waterproof
+EN	windproof
+EN	cashmere
+EN	100% cotton
+EN	high quality cotton
+EN	handmade
+EN	pain
+EN	tailored
+EN	tailoring
+EN	comfort
+EN	comfortable
+EN	breathable
+EN	quality
+EN	guarantee
+EN	always
+EN	constructed
+EN	construction
+EN	breasted
+EN	movement
+EN	motion
+EN	leather
+EN	orthopedic
+EN	lightweight
+EN	engineered
+EN	confidence
+EN	smooth
+EN	soft
+EN	easy
+EN	easily
+EN	introducing
+EN	features
+EN	versatile
+EN	secure
+EN	reliable
+EN	essential
+EN	elevate
+EN	cusioned
+EN	dependable
+
+# --- DE ---
+DE	luxuriös
+DE	hochwertig
+DE	langlebig
+DE	wasserdicht
+DE	winddicht
+DE	Kaschmir
+DE	100% Baumwolle
+DE	Hochwertige Baumwolle
+DE	handgefertigt
+DE	Schmerz
+DE	zugeschnitten
+DE	Komfort
+DE	komfortabel
+DE	bequem
+DE	atmungsaktiv
+DE	Qualität
+DE	Garantie
+DE	immer
+DE	konstruiert
+DE	einreihig
+DE	Bewegung
+DE	Leder
+DE	orthopädisch
+DE	leicht
+DE	entwickelt
+DE	Vertrauen
+DE	glatt
+DE	weich
+DE	einfach
+DE	vielseitig
+DE	sicher
+
+# --- NL ---
+NL	luxe
+NL	premium
+NL	duurzaam
+NL	waterdicht
+NL	winddicht
+NL	kasjmier
+NL	100% katoen
+NL	katoen van hoge kwaliteit
+NL	handgemaakt
+NL	pijn
+NL	op maat
+NL	comfort
+NL	ademend
+NL	kwaliteit
+NL	garantie
+NL	altijd
+NL	gebouwd
+NL	geborsteld
+NL	beweging
+NL	leer
+NL	orthopedisch
+NL	lichtgewicht
+NL	ontworpen
+NL	vertrouwen
+NL	glad
+
+# --- FR ---
+FR	luxueux
+FR	haut de gamme
+FR	durable
+FR	imperméable
+FR	coupe-vent
+FR	cachemire
+FR	100% coton
+FR	coton de haute qualité
+FR	fait à la main
+FR	douleur
+FR	sur mesure
+FR	adapté
+FR	confort
+FR	respirant
+FR	qualité
+FR	garantie
+FR	toujours
+FR	construit
+FR	construction
+FR	à poitrine
+FR	mouvement
+FR	cuir
+FR	orthopédique
+FR	léger
+FR	conçu
+FR	confiance
+FR	lisse
+FR	doux
+FR	facile
+FR	facilement
+
+# --- ES ---
+ES	lujoso
+ES	de primera calidad
+ES	duradero
+ES	impermeable
+ES	cortaviento
+ES	cachemira
+ES	100% algodón
+ES	algodón de alta calidad
+ES	hecho a mano
+ES	dolor
+ES	a medida
+ES	cómodo
+ES	transpirable
+ES	calidad
+ES	garantía
+ES	siempre
+ES	fabricado
+ES	pecho
+ES	movimiento
+ES	piel
+ES	ortopédico
+ES	ligero
+ES	diseñado
+ES	confianza
+
+# --- DK ---
+DK	luksuriøs
+DK	førsteklasses
+DK	holdbar
+DK	vandtæt
+DK	vindtæt
+DK	kashmir
+DK	100% bomuld
+DK	Bomuld af høj kvalitet
+DK	håndlavet
+DK	smerte
+DK	skræddersyet
+DK	komfort
+DK	komfortabel
+DK	åndbar
+DK	kvalitet
+DK	garanti
+DK	altid
+DK	konstrueret
+DK	brystet
+DK	bevægelse
+DK	læder
+DK	ortopædiske
+DK	letvægts
+DK	specialdesignet
+DK	tillid
+DK	glat
+
+# --- PL ---
+PL	luksusowy
+PL	premium
+PL	trwały
+PL	wodoodporny
+PL	wiatroodporny
+PL	kaszmir
+PL	100% bawełna
+PL	bawełny
+PL	Bawełna premium
+PL	Bawełna wysokiej jakości
+PL	rękodzielniczy
+PL	wyrób rękodzielniczy
+PL	ból
+PL	Szyty na miarę
+PL	komfort
+PL	komfortowe
+PL	oddychający
+PL	jakość
+PL	Gwarancja
+PL	zawsze
+PL	skonstruowany
+PL	dwurzędowa
+PL	swoboda przemieszczania się
+PL	skóra
+PL	ortopedyczny
+PL	ortopedyczne
+PL	lekki
+PL	Zaprojektowany
+PL	skonstruowany
