@@ -37,6 +37,14 @@ shopify-audit = "shopify_audit.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"shopify_audit.web" = ["templates/*.html", "static/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+filterwarnings = [
+  # Starlette's TestClient suggests the httpx2 package; httpx works and is the approved dependency
+  "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+  "ignore:The httpx module is deprecated; please use httpx2 instead",
+]

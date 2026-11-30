@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<section class="card narrow center">
+  <h1>Listing audit</h1>
+  <p>Sign in with your <strong>@{{ allowed_domain }}</strong> Google account.</p>
+  <p><a class="button primary" href="/auth/google">Sign in with Google</a></p>
+</section>
+{% endblock %}

@@ -76,14 +76,34 @@ def _masked(secret: str) -> str:
     return secret[:4] + "****" if len(secret) > 8 else "****"
 
 
+_NUMERIC = (int, float, bool, type(None))
+
+
+def _mask_arg(a: object) -> object:
+    # numbers stay numbers so "%d" still works; everything else is rendered and masked
+    return a if isinstance(a, _NUMERIC) else mask(a)
+
+
+def mask_record(record: logging.LogRecord) -> None:
+    """Mask a log record's message, arguments and traceback in place. The args keep their shape
+    (uvicorn's access-log formatter unpacks them)."""
+    if not isinstance(record.msg, _NUMERIC):
+        record.msg = mask(record.msg)
+    if isinstance(record.args, tuple):
+        record.args = tuple(_mask_arg(a) for a in record.args)
+    elif isinstance(record.args, dict):
+        record.args = {k: _mask_arg(v) for k, v in record.args.items()}
+    if record.exc_info and record.exc_info[1] is not None:
+        # tracebacks are formatted later from exc_info; pre-render and mask them now
+        record.exc_text = mask(logging.Formatter().formatException(record.exc_info))
+        record.exc_info = None
+    if record.stack_info:
+        record.stack_info = mask(record.stack_info)
+
+
 class MaskingFilter(logging.Filter):
-    """Masks tokens in every log line, whatever module wrote it. Used by the CLI and the web app."""
+    """Masks tokens in every log line, whatever module wrote it."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        record.msg = mask(record.getMessage())
-        record.args = ()
-        if record.exc_info and record.exc_info[1] is not None:
-            # tracebacks are formatted later from exc_info; pre-render and mask them now
-            record.exc_text = mask(logging.Formatter().formatException(record.exc_info))
-            record.exc_info = None
+        mask_record(record)
         return True

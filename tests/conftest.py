@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import io
+import logging
 import socket
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -17,18 +19,57 @@ from shopify_audit.context import AuditContext
 from shopify_audit.models import Collection, Media, Product, Publication, Variant
 from shopify_audit.shopify.gateway import FakeGateway
 
+from tests.web_support import client, google, web_app, web_db, web_settings  # noqa: E402,F401  (web fixtures)
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
 DEMO = FIXTURES / "demo_store"
 
 
+_REAL_CONNECT = socket.socket.connect
+_REAL_SOCKETPAIR = socket.socketpair
+_in_socketpair = threading.local()
+
+
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
-    """Any attempt to open a socket fails the test: no Shopify, no Google, nothing external."""
+    """Any attempt to open a socket fails the test: no Shopify, no Google, nothing external.
+
+    One narrow exception: asyncio's event loop (used by the web app's TestClient) needs an in-process
+    socket pair, and on Windows Python builds it by connecting to its own 127.0.0.1 listener. A connect
+    is allowed only while socket.socketpair() runs, and only to loopback.
+    """
     def guard(*args, **kwargs):
         raise RuntimeError("network access is disabled in tests")
-    monkeypatch.setattr(socket.socket, "connect", guard)
+
+    def guarded_connect(sock, address, *args, **kwargs):
+        host = address[0] if isinstance(address, tuple) else None
+        if getattr(_in_socketpair, "active", False) and host in ("127.0.0.1", "::1"):
+            return _REAL_CONNECT(sock, address)
+        raise RuntimeError("network access is disabled in tests")
+
+    def local_socketpair(*args, **kwargs):
+        _in_socketpair.active = True
+        try:
+            return _REAL_SOCKETPAIR(*args, **kwargs)
+        finally:
+            _in_socketpair.active = False
+
+    monkeypatch.setattr(socket.socket, "connect", guarded_connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", guard)
     monkeypatch.setattr(socket, "create_connection", guard)
+    monkeypatch.setattr(socket, "socketpair", local_socketpair)
+
+
+@pytest.fixture(autouse=True)
+def restore_logging():
+    """The CLI's setup_logging() replaces the root handlers; put logging back after every test."""
+    root = logging.getLogger()
+    handlers, level, factory = root.handlers[:], root.level, logging.getLogRecordFactory()
+    yield
+    root.handlers[:] = handlers
+    root.setLevel(level)
+    logging.setLogRecordFactory(factory)
 
 
 @pytest.fixture

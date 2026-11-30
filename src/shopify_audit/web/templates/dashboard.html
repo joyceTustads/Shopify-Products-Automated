@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Stores{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Stores</h1>
+</div>
+{% if stores %}
+<table class="table">
+  <thead><tr><th>Store</th><th>Domain</th><th>Mode</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for s in stores %}
+    <tr>
+      <td>{{ s.name }}</td>
+      <td class="muted">{{ s.shop_domain }}</td>
+      <td><span class="badge mode-{{ s.mode }}">{{ s.mode }}</span></td>
+      <td>{% if s.enabled %}enabled{% else %}<span class="muted">disabled</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No stores yet.</p>
+{% endif %}
+{% endblock %}
