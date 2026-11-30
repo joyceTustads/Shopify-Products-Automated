@@ -28,4 +28,5 @@ def dashboard(request: Request, user: User = Depends(current_user), db: Session 
     stores = db.scalars(select(Store).order_by(Store.name)).all()
     rows = [{"store": s, "latest": latest_dry_run(db, s.id), "pending": pending_approval(db, runner, s)}
             for s in stores]
-    return render(request, "dashboard.html", rows=rows, activated=store_activation_counts(db, runner, stores))
+    return render(request, "dashboard.html", rows=rows, activated=store_activation_counts(db, runner, stores),
+                  next_runs=request.app.state.scheduler.next_runs())

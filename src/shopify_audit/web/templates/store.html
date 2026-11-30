@@ -69,7 +69,7 @@
     <tr><th>Admin API token</th><td>{% if store.token_encrypted %}saved{% if store.token_last4 %}, ends in {{ store.token_last4 }}{% endif %}{% else %}<span class="badge warn">not set</span>{% endif %}</td></tr>
     <tr><th>Mode</th><td>{{ store.mode }}</td></tr>
     <tr><th>Daily activation limit</th><td>{{ store.daily_activation_limit }}</td></tr>
-    <tr><th>Daily dry run</th><td>{{ store.run_time }} ({{ store.timezone }})</td></tr>
+    <tr><th>Daily dry run</th><td>{{ store.run_time }} ({{ store.timezone }}){% if next_run %}, next on {{ next_run|localtime(store.timezone) }}{% elif not store.enabled %}, not scheduled while disabled{% endif %}</td></tr>
     <tr><th>Rules</th><td>{{ store.rules_template or "custom" }}{% if store.rules %}: {{ (store.rules.product_types or {})|length }} product types{% endif %}</td></tr>
     <tr><th>Banned-word languages</th><td>{{ (store.banned_word_languages or [])|join(", ") or "all" }}</td></tr>
     <tr><th>Brand detector</th><td>{{ store.brand_detector }}</td></tr>

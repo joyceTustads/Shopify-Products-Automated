@@ -27,6 +27,7 @@ from .db import init_db, make_engine, make_session_factory
 from .deps import LoginRequired, csrf_protect
 from .logs import install_log_masking
 from .runner import DetectorFactory, FixtureStores, GatewayFactory, JobRunner
+from .scheduler import DailyScheduler
 from .settings import Settings
 from .templating import render
 
@@ -85,8 +86,10 @@ def _register_error_handlers(app: FastAPI) -> None:
 
 def create_app(settings: Settings | None = None, *, engine: Engine | None = None, oauth_client: Any = None,
                fixtures: FixtureStores | None = None, gateway_factory: GatewayFactory | None = None,
-               detector_factory: DetectorFactory | None = None, executor: Executor | None = None) -> FastAPI:
-    """Build the app. Tests pass fakes for Google sign-in, the store gateway and the job executor."""
+               detector_factory: DetectorFactory | None = None, executor: Executor | None = None,
+               start_scheduler: bool = True) -> FastAPI:
+    """Build the app. Tests pass fakes for Google sign-in, the store gateway and the job executor, and
+    start_scheduler=False (they fire the daily job themselves)."""
     install_log_masking()
     settings = settings or Settings.from_env()
     engine = engine or make_engine(settings.database_url)
@@ -99,9 +102,14 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     runner = JobRunner(db, crypto, fixtures=fixtures, gateway_factory=gateway_factory,
                        detector_factory=detector_factory, executor=executor)
 
+    scheduler = DailyScheduler(runner, db)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if start_scheduler:
+            scheduler.start()
         yield
+        scheduler.shutdown()
         runner.shutdown()
 
     app = FastAPI(title="Listing audit", docs_url=None, redoc_url=None, openapi_url=None,
@@ -111,10 +119,12 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.state.db = db
     app.state.crypto = crypto
     app.state.runner = runner
+    app.state.scheduler = scheduler
     app.state.oauth = oauth_client if oauth_client is not None else auth.google_client(settings)
     with db() as s:
         banned_words.seed_banned_words(s, settings.config_dir / "banned_words.txt")
     interrupted = runner.recover()
+    scheduler.sync()
     if interrupted:
         log.warning("%d job(s) were interrupted by the last shutdown and are marked so", interrupted)
 

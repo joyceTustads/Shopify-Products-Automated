@@ -111,7 +111,7 @@ def fixture_stores() -> FixtureStores:
 def web_app(web_settings, google, fixture_stores, tmp_path):
     engine = make_engine(f"sqlite:///{tmp_path / 'app.db'}")
     app = create_app(web_settings, engine=engine, oauth_client=google, fixtures=fixture_stores,
-                     executor=InlineExecutor())
+                     executor=InlineExecutor(), start_scheduler=False)
     yield app
     engine.dispose()
 

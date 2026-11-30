@@ -7,7 +7,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..cli import MAX_REPORT_AGE
@@ -28,6 +28,8 @@ def approval_problem(db: Session, runner: JobRunner, run: Run, store: Store) -> 
         return "Only a finished dry-run report can be approved."
     if run.approved_by_id is not None:
         return "This report was already approved and applied."
+    if db.scalar(select(Run.id).where(Run.source_run_id == run.id, Run.kind == KIND_APPLY).limit(1)) is not None:
+        return "This report was already applied (automatic mode)."
     latest = latest_dry_run(db, store.id)
     if latest is None or latest.id != run.id:
         return "A newer dry-run report exists. Approve the latest one."

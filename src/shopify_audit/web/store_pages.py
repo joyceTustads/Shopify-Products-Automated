@@ -64,6 +64,7 @@ async def create_store(request: Request, user: User = Depends(current_user), db:
     details["token"] = "saved" if inp.token else "not set"
     audit.record(db, "store_created", user=user, store_id=store.id, details=details, request=request)
     db.commit()
+    request.app.state.scheduler.sync()
     flash(request, f"Store '{store.name}' added. It runs in approve mode.", "ok")
     return RedirectResponse(f"/stores/{store.slug}", status_code=303)
 
@@ -85,7 +86,8 @@ def store_page(slug: str, request: Request, user: User = Depends(current_user), 
     who = dict(db.execute(select(User.id, User.email).where(User.id.in_(ids))).all()) if ids else {}
     return render(request, "store.html", store=store, runs=runs, who=who, latest=latest,
                   pending=pending_approval(db, runner, store),
-                  activated_today=runner.activations_today(db, store.id, store.timezone))
+                  activated_today=runner.activations_today(db, store.id, store.timezone),
+                  next_run=request.app.state.scheduler.next_runs().get(store.id))
 
 
 @router.get("/stores/{slug}/edit")
@@ -115,6 +117,7 @@ async def update_store(slug: str, request: Request, user: User = Depends(current
         store.updated_by_id = user.id
         audit.record(db, "store_updated", user=user, store_id=store.id, details=diff, request=request)
         db.commit()
+        request.app.state.scheduler.sync()
         flash(request, "Saved.", "ok")
     else:
         flash(request, "Nothing changed.")
@@ -132,6 +135,7 @@ async def set_enabled(slug: str, request: Request, user: User = Depends(current_
         audit.record(db, "store_enabled" if enable else "store_disabled", user=user, store_id=store.id,
                      request=request)
         db.commit()
+        request.app.state.scheduler.sync()
     flash(request, f"Store {'enabled' if enable else 'disabled: no scheduled runs, dry runs or applies'}.", "ok")
     return RedirectResponse(f"/stores/{store.slug}", status_code=303)
 

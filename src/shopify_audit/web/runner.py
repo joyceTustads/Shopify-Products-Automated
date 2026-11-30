@@ -33,8 +33,9 @@ from ..tokens import mask, remember
 from . import audit
 from .banned_words import matcher_from_db
 from .crypto import Crypto
-from .models import (KIND_APPLY, KIND_DRY_RUN, STATUS_FAILED, STATUS_INTERRUPTED, STATUS_QUEUED, STATUS_RUNNING,
-                     STATUS_SKIPPED_BUSY, STATUS_SUCCEEDED, Activation, Run, Secret, Store, utcnow)
+from .models import (KIND_APPLY, KIND_DRY_RUN, MODE_AUTOMATIC, STATUS_FAILED, STATUS_INTERRUPTED, STATUS_QUEUED,
+                     STATUS_RUNNING, STATUS_SKIPPED_BUSY, STATUS_SUCCEEDED, TRIGGER_AUTO, TRIGGER_SCHEDULE,
+                     Activation, Run, Secret, Store, utcnow)
 from .stores import store_config
 
 log = logging.getLogger(__name__)
@@ -131,6 +132,78 @@ class JobRunner:
         """Create the run, take the store's lock and run the job (in the background unless wait=True).
         Returns the run id. Raises StoreBusy or StoreNotReady; with record_busy=True a busy store is
         recorded as a 'skipped_busy' run (scheduled jobs) before StoreBusy is raised."""
+        run_id = self._claim(store_id, kind, trigger, user_id=user_id, source_run_id=source_run_id,
+                             record_busy=record_busy)
+        if wait:
+            self.execute(run_id)
+        else:
+            self.executor.submit(self.execute, run_id)
+        return run_id
+
+    def run_daily(self, store_id: int) -> list[int]:
+        """The scheduled job: a dry run; in automatic mode, then an apply of that report's would-activate
+        products (up to the daily limit). Both run under one store lock, handed from the dry run to the
+        apply, so no other job can start in between. Returns the run ids."""
+        with self.db() as s:
+            store = s.get(Store, store_id)
+            if store is None or not store.enabled:
+                return []
+        try:
+            dry_id = self._claim(store_id, KIND_DRY_RUN, TRIGGER_SCHEDULE, record_busy=True)
+        except StoreBusy:
+            log.warning("store %s: daily run skipped, another job is running", store_id)
+            return []
+        except StoreNotReady as e:
+            with self.db() as s:
+                run = Run(store_id=store_id, kind=KIND_DRY_RUN, trigger=TRIGGER_SCHEDULE, status=STATUS_FAILED,
+                          finished_at=utcnow(), error=mask(str(e)))
+                s.add(run)
+                s.flush()
+                audit.record(s, "scheduled_run_failed", store_id=store_id, run_id=run.id,
+                             details={"reason": mask(str(e))})
+                s.commit()
+                return [run.id]
+        ids, holder = [dry_id], dry_id
+        try:
+            with self.db() as s:
+                audit.record(s, "scheduled_dry_run", store_id=store_id, run_id=dry_id)
+                s.commit()
+            self._run_locked(dry_id)
+            apply_id = self._hand_over_to_auto_apply(store_id, dry_id)
+            if apply_id is not None:
+                holder = apply_id
+                ids.append(apply_id)
+                self._run_locked(apply_id)
+        finally:
+            self._unlock(store_id, holder)
+        return ids
+
+    def _hand_over_to_auto_apply(self, store_id: int, dry_id: int) -> int | None:
+        with self.db() as s:
+            store = s.get(Store, store_id)
+            dry = s.get(Run, dry_id)
+            # the mode is read now, after the dry run: switching to approve meanwhile stops the apply
+            if not (store.mode == MODE_AUTOMATIC and store.enabled and dry.status == STATUS_SUCCEEDED
+                    and (dry.would_activate or 0) > 0):
+                return None
+            apply = Run(store_id=store_id, kind=KIND_APPLY, trigger=TRIGGER_AUTO, status=STATUS_QUEUED,
+                        source_run_id=dry_id)
+            s.add(apply)
+            s.flush()
+            moved = s.execute(update(Store).where(Store.id == store_id, Store.running_run_id == dry_id)
+                              .values(running_run_id=apply.id)).rowcount == 1
+            if not moved:
+                s.rollback()
+                return None
+            audit.record(s, "auto_apply", store_id=store_id, run_id=apply.id,
+                         details={"dry_run": dry_id, "would_activate": dry.would_activate,
+                                  "daily_limit": store.daily_activation_limit})
+            s.commit()
+            return apply.id
+
+    def _claim(self, store_id: int, kind: str, trigger: str, *, user_id: int | None = None,
+               source_run_id: int | None = None, record_busy: bool = False) -> int:
+        """Create a queued run and take the store's lock for it."""
         with self.db() as s:
             store = s.get(Store, store_id)
             if store is None:
@@ -154,12 +227,7 @@ class JobRunner:
                     s.rollback()
                 raise StoreBusy(f"A job is already running for '{store.name}'. Try again when it has finished.")
             s.commit()
-            run_id = run.id
-        if wait:
-            self.execute(run_id)
-        else:
-            self.executor.submit(self.execute, run_id)
-        return run_id
+            return run.id
 
     @staticmethod
     def _lock(s: Session, store_id: int, run_id: int) -> bool:
@@ -216,8 +284,16 @@ class JobRunner:
         return AuditContext(store=cfg, gateway=gateway, matcher=matcher, brand_detector=detector)
 
     def execute(self, run_id: int) -> None:
-        """Run a job that start() created and locked. Always unlocks the store."""
-        store_id = None
+        """Run a job that start() created and locked, then unlock the store."""
+        try:
+            self._run_locked(run_id)
+        finally:
+            with self.db() as s:
+                store_id = s.get(Run, run_id).store_id
+            self._unlock(store_id, run_id)
+
+    def _run_locked(self, run_id: int) -> None:
+        """Run one job while its store is locked. Failures are recorded on the run, never raised."""
         try:
             with self.db() as s:
                 run = s.get(Run, run_id)
@@ -243,9 +319,6 @@ class JobRunner:
         except Exception as e:  # noqa: BLE001 - recorded on the run, never re-raised into the thread pool
             log.exception("job %s failed", run_id)
             self._finish(run_id, STATUS_FAILED, error=mask(f"{type(e).__name__}: {e}")[:2000])
-        finally:
-            if store_id is not None:
-                self._unlock(store_id, run_id)
 
     def _dry_run(self, run_id: int, ctx: AuditContext, name: str, slug: str) -> None:
         audits = audit_store(ctx)
