@@ -58,7 +58,7 @@
 </section>
 
 <section class="card">
-  <div class="pagehead"><h2>Recent runs</h2><a href="/stores/{{ store.slug }}/reports">All reports</a></div>
+  <div class="pagehead"><h2>Recent runs</h2><span class="actions"><a href="/stores/{{ store.slug }}/reports">All reports</a> <a href="/audit-log?store={{ store.slug }}">Audit log</a></span></div>
   {% include "_runs_table.html" %}
 </section>
 

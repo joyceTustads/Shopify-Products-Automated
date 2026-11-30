@@ -134,3 +134,4 @@ details summary { cursor: pointer; margin-top: 1rem; color: var(--accent); }
 .step-flag { color: var(--warn); }
 .step-block { color: var(--bad); }
 .card + h2, .tabs + h2 { margin-top: 1.25rem; }
+.auditlog td.details code { white-space: pre-wrap; word-break: break-word; font-size: .8rem; }

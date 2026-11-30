@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Audit log <span class="muted">({{ total }})</span></h1></div>
+
+<form method="get" action="/audit-log" class="actions card">
+  <input type="search" name="email" value="{{ email }}" placeholder="Person (email)" aria-label="Person" class="w-sm">
+  <select name="store" aria-label="Store" class="w-sm">
+    <option value="">All stores</option>
+    {% for s in stores %}<option value="{{ s.slug }}" {% if s.slug == store %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+  </select>
+  <select name="action" aria-label="Action" class="w-sm">
+    <option value="">All actions</option>
+    {% for a in actions %}<option value="{{ a }}" {% if a == action %}selected{% endif %}>{{ a }}</option>{% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+  {% if email or store or action %}<a href="/audit-log">Clear</a>{% endif %}
+</form>
+
+{% if rows %}
+<div class="tablewrap">
+<table class="table auditlog">
+  <thead><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Store</th><th>Run</th><th>Details</th><th>IP</th></tr></thead>
+  <tbody>
+  {% for row in rows %}{% set e = row.e %}
+    <tr>
+      <td class="shrink">{{ e.at|localtime("UTC", "%Y-%m-%d %H:%M:%S") }}</td>
+      <td>{{ e.email or ("scheduler" if not e.user_id else "") }}</td>
+      <td><code>{{ e.action }}</code></td>
+      <td>{% if row.store %}<a href="/stores/{{ row.store.slug }}">{{ row.store.name }}</a>{% endif %}</td>
+      <td>{% if e.run_id %}<a href="/runs/{{ e.run_id }}">#{{ e.run_id }}</a>{% endif %}</td>
+      <td class="details"><code>{{ row.details }}</code></td>
+      <td class="muted">{{ e.ip }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<div class="actions">
+  {% if page > 1 %}<a class="button" href="?email={{ email|urlencode }}&store={{ store|urlencode }}&action={{ action|urlencode }}&page={{ page - 1 }}">Newer</a>{% endif %}
+  {% if has_more %}<a class="button" href="?email={{ email|urlencode }}&store={{ store|urlencode }}&action={{ action|urlencode }}&page={{ page + 1 }}">Older</a>{% endif %}
+</div>
+{% else %}
+<p class="empty">No entries{% if email or store or action %} match this filter{% endif %}.</p>
+{% endif %}
+{% endblock %}
