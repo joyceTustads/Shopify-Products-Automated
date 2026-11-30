@@ -4,12 +4,37 @@ pillow==13.0.0
 opencv-python-headless==5.1.0.95
 numpy==2.5.5
 pandas==3.1.1
+# web app (approved 2026-11-30)
+fastapi==0.165.0
+uvicorn==0.55.0
+jinja2==3.1.6
+python-multipart==0.0.34
+sqlalchemy==2.1.9
+cryptography==50.0.2
+apscheduler==3.11.3
+authlib==1.9.10
+itsdangerous==2.2.0
+psycopg[binary]==3.3.9
 # transitive
+annotated-doc==0.0.7
+annotated-types==0.8.0
 anyio==4.16.0
 certifi==2026.11.20
+cffi==2.1.1
+click==8.5.1
 h11==0.16.0
 httpcore==1.0.9
 idna==3.20
+joserfc==1.8.0
+MarkupSafe==3.0.4
+opentelemetry-api==1.45.2
+psycopg-binary==3.3.9
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
 python-dateutil==4.0.0
+starlette==1.10.0
+typing-inspection==0.4.5
 typing_extensions==4.16.0
 tzdata==2026.6
+tzlocal==5.4.5
