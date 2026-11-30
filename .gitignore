@@ -7,3 +7,9 @@ reports/
 .env
 *.token
 image_cache/
+# web app database (store data, reports, encrypted tokens): never commit
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
