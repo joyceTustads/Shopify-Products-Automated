@@ -19,7 +19,8 @@ from shopify_audit.context import AuditContext
 from shopify_audit.models import Collection, Media, Product, Publication, Variant
 from shopify_audit.shopify.gateway import FakeGateway
 
-from tests.web_support import client, google, web_app, web_db, web_settings  # noqa: E402,F401  (web fixtures)
+from tests.web_support import (client, fixture_stores, google, web_app, web_db,  # noqa: E402,F401  (web fixtures)
+                               web_settings)
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"

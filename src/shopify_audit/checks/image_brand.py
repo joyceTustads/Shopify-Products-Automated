@@ -23,7 +23,7 @@ from typing import Any
 import httpx
 
 from ..config import BrandDetectorConfig
-from ..tokens import mask, read_secret
+from ..tokens import mask, read_secret, remember
 
 log = logging.getLogger(__name__)
 
@@ -118,11 +118,18 @@ def interpret_vision_response(resp: dict[str, Any], cfg: BrandDetectorConfig) ->
 class GoogleVisionBrandDetector(BrandDetector):
     name = "google_vision"
 
-    def __init__(self, cfg: BrandDetectorConfig, http: httpx.Client | None = None, max_attempts: int = 3):
-        if not cfg.api_key_env:
-            raise ValueError("brand_detector.api_key_env must name the env var holding the Google Vision API key")
+    def __init__(self, cfg: BrandDetectorConfig, http: httpx.Client | None = None, max_attempts: int = 3,
+                 api_key: str | None = None):
+        """The key comes from the env var named in cfg.api_key_env (CLI), or is passed in directly
+        (the web app, which keeps it encrypted in its database)."""
+        if api_key is None:
+            if not cfg.api_key_env:
+                raise ValueError("brand_detector.api_key_env must name the env var holding the Google Vision API key")
+            api_key = read_secret(cfg.api_key_env)
+        else:
+            remember(api_key)
         self.cfg = cfg
-        self._key = read_secret(cfg.api_key_env)
+        self._key = api_key
         self._http = http or httpx.Client(timeout=30)
         self.max_attempts = max_attempts
 

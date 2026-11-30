@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ "Apply" if run.kind == "apply" else "Dry run" }} #{{ run.id }} · {{ store.name }}{% endblock %}
+{% block head %}{% if run.status in ("queued", "running") %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>{{ "Apply" if run.kind == "apply" else "Dry run" }} #{{ run.id }}: {{ store.name }}</h1>
+    <span class="badge {{ run.status }}">{{ run.status }}</span>
+    <span class="muted">
+      {% if run.trigger == "manual" %}started by {{ who.get(run.requested_by_id, "someone") }}{% elif run.trigger == "schedule" %}daily schedule{% else %}automatic mode, after the daily dry run{% endif %}
+      · {{ run.created_at|localtime(store.timezone) }} ({{ store.timezone }})
+    </span>
+  </div>
+  <div class="actions">
+    {% block report_actions %}{% endblock %}
+    {% if rep %}
+    <a class="button" href="/runs/{{ run.id }}/report.md">Download .md</a>
+    <a class="button" href="/runs/{{ run.id }}/report.json">Download .json</a>
+    {% endif %}
+    <a href="/stores/{{ store.slug }}/reports">All reports</a>
+  </div>
+</div>
+
+{% if run.status in ("queued", "running") %}
+  <p class="flash warn">This job is {{ run.status }}. The page refreshes every 5 seconds.</p>
+{% elif run.status == "failed" %}
+  <div class="errors" role="alert"><strong>The job failed.</strong> {{ run.error }}</div>
+{% elif run.status == "interrupted" %}
+  <div class="errors" role="alert"><strong>Interrupted.</strong> {{ run.error }}</div>
+{% elif run.status == "skipped_busy" %}
+  <p class="flash warn">Skipped: {{ run.error }}.</p>
+{% endif %}
+
+{% if source %}<p>Applies the dry-run report <a href="/runs/{{ source.id }}">#{{ source.id }}</a>{% if run.requested_by_id %}, approved by {{ who.get(run.requested_by_id, "someone") }}{% endif %}.</p>{% endif %}
+{% if run.kind == "dry_run" and run.approved_by_id %}<p>Approved by {{ who.get(run.approved_by_id, "someone") }} on {{ run.approved_at|localtime(store.timezone) }}.</p>{% endif %}
+{% block report_notice %}{% endblock %}
+
+{% if rep %}
+{% set s = rep.summary %}
+<section class="card">
+  <p class="muted">Mode: <strong>{{ "DRY RUN (nothing was changed)" if rep.mode == "dry_run" else "APPLY" }}</strong> · Generated {{ rep.generated_at }}</p>
+  <h2>Summary</h2>
+  <table class="table summary">
+    <thead><tr><th>Audited</th><th>Would activate</th><th>Blocked</th><th>Flagged</th>{% if run.kind == "apply" %}<th>Activated</th>{% endif %}</tr></thead>
+    <tbody><tr><td>{{ s.audited }}</td><td>{{ s.would_activate }}</td><td>{{ s.blocked }}</td><td>{{ s.flagged }}</td>{% if run.kind == "apply" %}<td>{{ run.activated or 0 }}</td>{% endif %}</tr></tbody>
+  </table>
+  <p class="hint"><em>Blocked</em> = breaks a rule (banned word, branded or very-low-quality image, missing content).
+    <em>Flagged</em> = needs your review (unclear brand, collection near-duplicate, handle collision, variant image not found).
+    Only <em>would activate</em> products are changed by an apply.</p>
+</section>
+
+<nav class="tabs" aria-label="Filter products">
+  <a href="/runs/{{ run.id }}" class="{{ 'active' if not outcome }}">All ({{ s.audited }})</a>
+  <a href="/runs/{{ run.id }}?outcome=would_activate" class="{{ 'active' if outcome == 'would_activate' }}">Would activate ({{ counts.would_activate }})</a>
+  <a href="/runs/{{ run.id }}?outcome=blocked" class="{{ 'active' if outcome == 'blocked' }}">Blocked ({{ counts.blocked }})</a>
+  <a href="/runs/{{ run.id }}?outcome=flagged" class="{{ 'active' if outcome == 'flagged' }}">Flagged ({{ counts.flagged }})</a>
+</nav>
+
+<h2>Overview</h2>
+{% if overview %}
+<div class="tablewrap">
+<table class="table overview">
+  <thead><tr><th>Title</th><th>Handle</th><th>Outcome</th>
+    {% for c in ["1_content", "2_images", "3_vendor", "4_channels", "5_collection", "6_variant_images", "7_handle"] %}<th>{{ c }}</th>{% endfor %}
+    <th>Flags</th><th>Changes</th></tr></thead>
+  <tbody>
+  {% for row in overview %}
+    <tr>
+      <td>{{ row.title }}</td><td><code>{{ row.handle }}</code></td><td><span class="badge {{ row.outcome }}">{{ row.outcome }}</span></td>
+      {% for c in ["1_content", "2_images", "3_vendor", "4_channels", "5_collection", "6_variant_images", "7_handle"] %}<td class="step-{{ row[c] }}">{{ row[c] }}</td>{% endfor %}
+      <td>{{ row.flags }}</td><td>{{ row.changes }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="empty">{{ "No archived products found." if not s.audited else "No products in this group." }}</p>{% endif %}
+
+<h2>Products</h2>
+{% for p in products %}
+<section class="card product" id="p-{{ loop.index }}">
+  <h3>{{ p.title or "(no title)" }}</h3>
+  <ul class="facts">
+    <li>Outcome: <span class="badge {{ p.outcome }}">{{ p.outcome }}</span></li>
+    <li>Handle: <code>{{ p.handle }}</code></li>
+    <li>ID: <code>{{ p.product_id }}</code></li>
+  </ul>
+  {% set flags = [] %}{% for st in p.steps %}{% for f in st.flags %}{% set _ = flags.append(f) %}{% endfor %}{% endfor %}
+  {% if flags %}
+  <h4>Flags</h4>
+  <ul>{% for f in flags %}<li><span class="badge {{ 'blocked' if f.severity == 'block' else 'flagged' }}">{{ f.severity|upper }}</span> {{ f.step }}: {{ f.reason }}{% if f.confidence is not none %} (confidence {{ "%.2f"|format(f.confidence) }}){% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+  {% set changes = [] %}{% for st in p.steps %}{% for c in st.changes %}{% set _ = changes.append(c) %}{% endfor %}{% endfor %}
+  {% if changes %}
+  <h4>{% if rep.mode == "dry_run" %}Proposed changes{% if p.outcome != "would_activate" %} (not applied while the product is blocked or flagged){% endif %}{% else %}Changes{% endif %}</h4>
+  <ul>{% for c in changes %}<li>{{ c.step }}: {{ c.description }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if p.apply is defined %}
+  <h4>Apply results</h4>
+  <ul>{% for r in p.apply %}<li>{{ r.kind }}: <strong>{{ r.result }}</strong>{% if r.detail %} - {{ r.detail }}{% endif %}</li>{% else %}<li>not applied</li>{% endfor %}</ul>
+  {% endif %}
+  <h4>Steps</h4>
+  <ul class="steps">{% for st in p.steps %}<li>{{ st.step }}: <span class="step-{{ st.status }}">{{ st.status|upper }}</span>{% if st.notes %} - {{ st.notes|join("; ") }}{% endif %}</li>{% endfor %}</ul>
+</section>
+{% else %}
+<p class="empty">No products in this group.</p>
+{% endfor %}
+{% endif %}
+{% endblock %}

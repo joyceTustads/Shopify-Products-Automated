@@ -6,6 +6,7 @@
   <title>{% block title %}Listing audit{% endblock %} · Listing audit</title>
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/app.js" defer></script>
+  {% block head %}{% endblock %}
 </head>
 <body>
   <header class="topbar">
@@ -14,6 +15,7 @@
     <nav class="mainnav">
       <a href="/">Stores</a>
       <a href="/banned-words">Banned words</a>
+      <a href="/settings">Settings</a>
     </nav>
     <div class="who">
       <span class="email">{{ user.email }}</span>

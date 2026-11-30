@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Reports · {{ store.name }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Reports: {{ store.name }}</h1>
+  <a href="/stores/{{ store.slug }}">Back to store</a>
+</div>
+{% include "_runs_table.html" %}
+<div class="actions">
+  {% if page > 1 %}<a class="button" href="?page={{ page - 1 }}">Newer</a>{% endif %}
+  {% if has_more %}<a class="button" href="?page={{ page + 1 }}">Older</a>{% endif %}
+</div>
+{% endblock %}

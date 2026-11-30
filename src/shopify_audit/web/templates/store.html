@@ -9,7 +9,12 @@
     {% if not store.enabled %}<span class="badge bad">disabled</span>{% endif %}
   </div>
   <div class="actions">
-    {% block store_actions %}{% endblock %}
+    {% if store.enabled %}
+    <form method="post" action="/stores/{{ store.slug }}/run" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="primary" {% if store.running_run_id %}disabled title="A job is running"{% endif %}>Run dry run now</button>
+    </form>
+    {% endif %}
     <a class="button" href="/stores/{{ store.slug }}/edit">Edit</a>
     <a class="button" href="/stores/{{ store.slug }}/rules">Rules</a>
     <a class="button" href="/stores/{{ store.slug }}/mode">Mode</a>
@@ -22,7 +27,34 @@
   </div>
 </div>
 
-{% block store_body %}{% endblock %}
+{% if store.running_run_id %}
+<p class="flash warn">A job is running: <a href="/runs/{{ store.running_run_id }}">#{{ store.running_run_id }}</a>.</p>
+{% endif %}
+
+<section class="card">
+  <h2>Latest dry run</h2>
+  {% if latest %}
+    <p><a href="/runs/{{ latest.id }}">#{{ latest.id }}</a> · {{ latest.created_at|localtime(store.timezone) }}
+      ({{ store.timezone }})</p>
+    <table class="table summary">
+      <thead><tr><th>Audited</th><th>Would activate</th><th>Blocked</th><th>Flagged</th></tr></thead>
+      <tbody><tr>
+        <td>{{ latest.audited }}</td>
+        <td><a href="/runs/{{ latest.id }}?outcome=would_activate">{{ latest.would_activate }}</a></td>
+        <td><a href="/runs/{{ latest.id }}?outcome=blocked">{{ latest.blocked }}</a></td>
+        <td><a href="/runs/{{ latest.id }}?outcome=flagged">{{ latest.flagged }}</a></td>
+      </tr></tbody>
+    </table>
+    {% block approve_box %}{% endblock %}
+  {% else %}
+    <p class="empty">No dry run yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="pagehead"><h2>Recent runs</h2><a href="/stores/{{ store.slug }}/reports">All reports</a></div>
+  {% include "_runs_table.html" %}
+</section>
 
 <section class="card">
   <h2>Settings</h2>

@@ -7,6 +7,8 @@ Run it with:   uvicorn --factory shopify_audit.web.app:create_app --proxy-header
 from __future__ import annotations
 
 import logging
+from concurrent.futures import Executor
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -19,11 +21,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import auth, banned_words, pages, store_pages
+from . import auth, banned_words, pages, report_pages, settings_pages, store_pages
 from .crypto import Crypto
 from .db import init_db, make_engine, make_session_factory
 from .deps import LoginRequired, csrf_protect
 from .logs import install_log_masking
+from .runner import DetectorFactory, FixtureStores, GatewayFactory, JobRunner
 from .settings import Settings
 from .templating import render
 
@@ -80,21 +83,40 @@ def _register_error_handlers(app: FastAPI) -> None:
                       message=exc.detail if isinstance(exc.detail, str) else "")
 
 
-def create_app(settings: Settings | None = None, *, engine: Engine | None = None, oauth_client: Any = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, engine: Engine | None = None, oauth_client: Any = None,
+               fixtures: FixtureStores | None = None, gateway_factory: GatewayFactory | None = None,
+               detector_factory: DetectorFactory | None = None, executor: Executor | None = None) -> FastAPI:
+    """Build the app. Tests pass fakes for Google sign-in, the store gateway and the job executor."""
     install_log_masking()
     settings = settings or Settings.from_env()
     engine = engine or make_engine(settings.database_url)
     init_db(engine)
+    db = make_session_factory(engine)
+    crypto = Crypto(settings.encryption_keys)
+    if fixtures is None and settings.fixtures_dir is not None:
+        fixtures = FixtureStores(settings.fixtures_dir)
+        log.warning("APP_FIXTURES_DIR is set: every store uses the in-memory fixture store; nothing reaches Shopify")
+    runner = JobRunner(db, crypto, fixtures=fixtures, gateway_factory=gateway_factory,
+                       detector_factory=detector_factory, executor=executor)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        yield
+        runner.shutdown()
 
     app = FastAPI(title="Listing audit", docs_url=None, redoc_url=None, openapi_url=None,
-                  dependencies=[Depends(csrf_protect)])
+                  dependencies=[Depends(csrf_protect)], lifespan=lifespan)
     app.state.settings = settings
     app.state.engine = engine
-    app.state.db = make_session_factory(engine)
-    app.state.crypto = Crypto(settings.encryption_keys)
+    app.state.db = db
+    app.state.crypto = crypto
+    app.state.runner = runner
     app.state.oauth = oauth_client if oauth_client is not None else auth.google_client(settings)
-    with app.state.db() as db:
-        banned_words.seed_banned_words(db, settings.config_dir / "banned_words.txt")
+    with db() as s:
+        banned_words.seed_banned_words(s, settings.config_dir / "banned_words.txt")
+    interrupted = runner.recover()
+    if interrupted:
+        log.warning("%d job(s) were interrupted by the last shutdown and are marked so", interrupted)
 
     # the last middleware added runs first
     app.add_middleware(SessionMiddleware, secret_key=settings.session_secret, session_cookie=SESSION_COOKIE,
@@ -102,9 +124,7 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.session_https_only)
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-    app.include_router(auth.router)
-    app.include_router(pages.router)
-    app.include_router(store_pages.router)
-    app.include_router(banned_words.router)
+    for module in (auth, pages, store_pages, banned_words, report_pages, settings_pages):
+        app.include_router(module.router)
     _register_error_handlers(app)
     return app

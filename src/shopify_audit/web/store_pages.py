@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from . import audit
 from .crypto import last4
 from .deps import current_user, flash, get_db, is_admin
-from .models import MODE_APPROVE, MODE_AUTOMATIC, Store, User
+from .models import KIND_DRY_RUN, MODE_APPROVE, MODE_AUTOMATIC, STATUS_SUCCEEDED, Run, Store, User
 from .stores import (BRAND_TYPES, advanced_rules_json, changes, form_values, parse_rules_form, parse_store_form,
                      rule_templates, values_from_submitted)
 from .templating import render
@@ -68,10 +68,18 @@ async def create_store(request: Request, user: User = Depends(current_user), db:
     return RedirectResponse(f"/stores/{store.slug}", status_code=303)
 
 
+def latest_dry_run(db: Session, store_id: int) -> Run | None:
+    return db.scalar(select(Run).where(Run.store_id == store_id, Run.kind == KIND_DRY_RUN,
+                                       Run.status == STATUS_SUCCEEDED).order_by(Run.id.desc()).limit(1))
+
+
 @router.get("/stores/{slug}")
 def store_page(slug: str, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     store = get_store(db, slug)
-    return render(request, "store.html", store=store)
+    runs = db.scalars(select(Run).where(Run.store_id == store.id).order_by(Run.id.desc()).limit(8)).all()
+    ids = {r.requested_by_id for r in runs if r.requested_by_id}
+    who = dict(db.execute(select(User.id, User.email).where(User.id.in_(ids))).all()) if ids else {}
+    return render(request, "store.html", store=store, runs=runs, who=who, latest=latest_dry_run(db, store.id))
 
 
 @router.get("/stores/{slug}/edit")

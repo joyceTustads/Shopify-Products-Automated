@@ -21,9 +21,11 @@ from fastapi.testclient import TestClient
 
 from shopify_audit.web.app import create_app
 from shopify_audit.web.db import make_engine
+from shopify_audit.web.runner import FixtureStores, InlineExecutor
 from shopify_audit.web.settings import Settings
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "config"
+DEMO_STORE = Path(__file__).resolve().parent / "fixtures" / "demo_store"
 DOMAIN = "trustads.digital"
 ADMIN = f"boss@{DOMAIN}"
 EMPLOYEE = f"ana@{DOMAIN}"
@@ -100,11 +102,34 @@ def web_settings() -> Settings:
 
 
 @pytest.fixture
-def web_app(web_settings, google):
-    engine = make_engine("sqlite://")
-    app = create_app(web_settings, engine=engine, oauth_client=google)
+def fixture_stores() -> FixtureStores:
+    """Every store in the app is an in-memory copy of the demo fixture store (its writes are inspectable)."""
+    return FixtureStores(DEMO_STORE)
+
+
+@pytest.fixture
+def web_app(web_settings, google, fixture_stores, tmp_path):
+    engine = make_engine(f"sqlite:///{tmp_path / 'app.db'}")
+    app = create_app(web_settings, engine=engine, oauth_client=google, fixtures=fixture_stores,
+                     executor=InlineExecutor())
     yield app
     engine.dispose()
+
+
+def add_store(web_db, slug: str = "demo", **over: Any) -> int:
+    """Insert a store row directly (vendor = the demo store's vendor). Returns its id."""
+    from shopify_audit.web.models import Store
+    from shopify_audit.web.stores import default_brand_settings, default_image_quality, load_rule_template
+    values = dict(slug=slug, name=f"Demo {slug}", shop_domain=f"{slug}.myshopify.com", vendor_name="Example Store",
+                  rules=load_rule_template(CONFIG_DIR, "nb-clothing.json"), rules_template="nb-clothing.json",
+                  image_quality=default_image_quality(), brand_detector="stub",
+                  brand_settings=default_brand_settings())
+    values.update(over)
+    with web_db() as s:
+        store = Store(**values)
+        s.add(store)
+        s.commit()
+        return store.id
 
 
 @pytest.fixture

@@ -1,0 +1,25 @@
+{% if runs %}
+<div class="tablewrap">
+<table class="table">
+  <thead><tr><th>#</th><th>When ({{ store.timezone }})</th><th>Kind</th><th>Started by</th><th>Status</th><th>Audited</th><th>Would activate</th><th>Blocked</th><th>Flagged</th><th>Activated</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr>
+      <td><a href="/runs/{{ r.id }}">#{{ r.id }}</a></td>
+      <td>{{ r.created_at|localtime(store.timezone) }}</td>
+      <td>{{ "apply" if r.kind == "apply" else "dry run" }}{% if r.kind == "dry_run" and r.approved_by_id %} <span class="badge ok">approved</span>{% endif %}</td>
+      <td>{% if r.trigger == "manual" %}{{ who.get(r.requested_by_id, "someone") }}{% elif r.trigger == "schedule" %}schedule{% else %}automatic{% endif %}</td>
+      <td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
+      <td>{{ r.audited if r.audited is not none else "" }}</td>
+      <td>{{ r.would_activate if r.would_activate is not none else "" }}</td>
+      <td>{{ r.blocked if r.blocked is not none else "" }}</td>
+      <td>{{ r.flagged if r.flagged is not none else "" }}</td>
+      <td>{{ r.activated if r.activated is not none else "" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No runs yet.</p>
+{% endif %}

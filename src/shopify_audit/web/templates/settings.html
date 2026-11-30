@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Settings</h1></div>
+
+<section class="card">
+  <h2>Google Vision API key</h2>
+  <p class="hint">Used by stores whose brand detector is google_vision. Stored encrypted; it is never shown again.</p>
+  <p>
+    {% if vision %}Saved{% if vision.last4 %}, ends in {{ vision.last4 }}{% endif %} (updated {{ vision.updated_at|localtime }} UTC).
+    {% elif env_key_set %}Not saved in the app; using the {{ env_name }} environment variable.
+    {% else %}<span class="badge warn">not set</span> Stores using google_vision can't run until a key is saved.{% endif %}
+  </p>
+  <form method="post" action="/settings/vision-key" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="key">{{ "Replace the key" if vision else "Save a key" }}</label>
+    <input type="password" id="key" name="key" autocomplete="new-password" placeholder="AIza...">
+    <p class="actions">
+      <button type="submit" class="primary" name="action" value="save">Save key</button>
+      {% if vision %}<button type="submit" name="action" value="remove" formnovalidate>Remove saved key</button>{% endif %}
+    </p>
+  </form>
+</section>
+{% endblock %}

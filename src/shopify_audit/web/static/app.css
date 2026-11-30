@@ -120,3 +120,17 @@ legend { font-weight: 700; padding: 0 .3rem; }
 .w-md { max-width: 24rem; }
 td.shrink { width: 1%; white-space: nowrap; }
 details summary { cursor: pointer; margin-top: 1rem; color: var(--accent); }
+
+.tabs { display: flex; gap: .25rem; flex-wrap: wrap; margin: 1.25rem 0 .5rem; border-bottom: 1px solid var(--border); }
+.tabs a { padding: .45rem .8rem; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs a.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.table.summary td { font-size: 1.4rem; font-weight: 600; }
+.table.overview td, .table.overview th { font-size: .85rem; white-space: nowrap; }
+.product h3 { margin-top: 0; }
+.product h4 { margin: .9rem 0 .2rem; font-size: .9rem; }
+.product ul { margin: .2rem 0; padding-left: 1.2rem; }
+.facts { list-style: none; padding: 0 !important; display: flex; gap: 1.2rem; flex-wrap: wrap; color: var(--muted); }
+.step-pass { color: var(--ok); }
+.step-flag { color: var(--warn); }
+.step-block { color: var(--bad); }
+.card + h2, .tabs + h2 { margin-top: 1.25rem; }
