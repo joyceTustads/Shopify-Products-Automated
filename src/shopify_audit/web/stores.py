@@ -20,7 +20,7 @@ from .models import DEFAULT_API_VERSION, DEFAULT_DAILY_LIMIT, DEFAULT_RUN_TIME, 
 DOMAIN_RE = re.compile(r"^[a-z0-9][a-z0-9-]*\.myshopify\.com$")
 API_VERSION_RE = re.compile(r"^\d{4}-\d{2}$")
 RUN_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
-LANG_RE = re.compile(r"^[A-Z]{2,8}$")
+LANG_RE = re.compile(r"^[A-Z]{2,3}$")
 TEMPLATE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.json$")
 BRAND_TYPES = ("stub", "google_vision")
 MAX_DAILY_LIMIT = 10_000

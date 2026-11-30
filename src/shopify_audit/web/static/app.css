@@ -114,3 +114,9 @@ legend { font-weight: 700; padding: 0 .3rem; }
   .topbar { gap: .6rem; }
   .who .email { display: none; }
 }
+
+.w-xs { max-width: 6rem; }
+.w-sm { max-width: 14rem; }
+.w-md { max-width: 24rem; }
+td.shrink { width: 1%; white-space: nowrap; }
+details summary { cursor: pointer; margin-top: 1rem; color: var(--accent); }

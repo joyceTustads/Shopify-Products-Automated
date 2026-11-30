@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Banned words{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Banned words <span class="muted">({{ total }})</span></h1>
+  <a class="button" href="/banned-words.txt">Download as banned_words.txt</a>
+</div>
+
+{% if errors %}<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+<p class="muted">Matching also catches plurals and other word forms, capitals, spacing tricks (f e a t u r e) and symbol
+  swaps (pr3mium). Each store chooses which languages it checks. Changes apply from the next dry run.</p>
+
+<section class="card">
+  <h2>Test a text</h2>
+  <form method="post" action="/banned-words/test">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <textarea name="text" rows="3" aria-label="Text to test" placeholder="Paste a title or description">{{ test_input or "" }}</textarea>
+    <p><button type="submit">Check</button></p>
+  </form>
+  {% if tested %}
+    {% if hits %}
+    <table class="table">
+      <thead><tr><th>Language</th><th>Banned term</th><th>Found as</th></tr></thead>
+      <tbody>{% for h in hits %}<tr><td>{{ h.language }}</td><td>{{ h.term }}</td><td><code>{{ h.matched }}</code></td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="flash ok">No banned words found.</p>{% endif %}
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Add a word</h2>
+  <form method="post" action="/banned-words/add" class="actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="text" name="language" placeholder="EN" required maxlength="3" class="w-xs" aria-label="Language">
+    <input type="text" name="term" placeholder="word or phrase" required maxlength="200" class="w-md" aria-label="Word or phrase">
+    <button type="submit" class="primary">Add</button>
+  </form>
+  <details>
+    <summary>Add many at once</summary>
+    <form method="post" action="/banned-words/import">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="lines">One per line: <code>LANGUAGE&lt;TAB&gt;term</code> or <code>LANGUAGE;term</code> (copy two columns from a spreadsheet)</label>
+      <textarea id="lines" name="lines" rows="6">{{ import_text or "" }}</textarea>
+      <p><button type="submit">Add these</button></p>
+    </form>
+  </details>
+</section>
+
+<section class="card">
+  <h2>The list</h2>
+  <form method="get" action="/banned-words" class="actions">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search" aria-label="Search" class="w-sm">
+    <select name="lang" aria-label="Language" class="w-sm">
+      <option value="">All languages</option>
+      {% for l, n in counts.items() %}<option value="{{ l }}" {% if l == lang %}selected{% endif %}>{{ l }} ({{ n }})</option>{% endfor %}
+    </select>
+    <button type="submit">Filter</button>
+  </form>
+  {% for language, words in grouped.items() %}
+    <h3>{{ language }} <span class="muted">({{ words|length }})</span></h3>
+    <table class="table">
+      <tbody>
+      {% for w in words %}
+        <tr>
+          <td>{{ w.term }}</td>
+          <td class="shrink">
+            <form method="post" action="/banned-words/{{ w.id }}/delete" class="inline" data-confirm="Remove '{{ w.term }}' from the {{ w.language }} list?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="linkbutton">Remove</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">No words{% if q or lang %} match this filter{% endif %}.</p>
+  {% endfor %}
+</section>
+{% endblock %}
