@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import warnings
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -22,6 +23,7 @@ from shopify_audit.web.app import create_app
 from shopify_audit.web.db import make_engine
 from shopify_audit.web.settings import Settings
 
+CONFIG_DIR = Path(__file__).resolve().parents[1] / "config"
 DOMAIN = "trustads.digital"
 ADMIN = f"boss@{DOMAIN}"
 EMPLOYEE = f"ana@{DOMAIN}"
@@ -35,6 +37,7 @@ def make_settings(**env: str) -> Settings:
         "GOOGLE_CLIENT_SECRET": "test-client-secret",
         "ALLOWED_EMAIL_DOMAIN": DOMAIN,
         "ADMIN_EMAILS": ADMIN,
+        "APP_CONFIG_DIR": str(CONFIG_DIR),
     }
     base.update(env)
     return Settings.from_env(base)

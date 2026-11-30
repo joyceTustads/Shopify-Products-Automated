@@ -78,14 +78,26 @@ def _dataclass_from(cls: type, data: dict[str, Any] | None, where: str) -> Any:
     return cls(**data)
 
 
+def rules_from_dict(data: dict[str, Any], where: str = "rules") -> Rules:
+    """Rules from a dict shaped like a rules file (the web app keeps them in its database)."""
+    data = {k: v for k, v in data.items() if k not in ("_comment", "_source")}
+    return _dataclass_from(Rules, data, where)
+
+
+def image_quality_from_dict(data: dict[str, Any] | None, where: str = "image_quality") -> ImageQualityConfig:
+    return _dataclass_from(ImageQualityConfig, data, where)
+
+
+def brand_detector_from_dict(data: dict[str, Any] | None, where: str = "brand_detector") -> BrandDetectorConfig:
+    return _dataclass_from(BrandDetectorConfig, data, where)
+
+
 def load_rules(path: Path) -> Rules:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError as e:
         raise ConfigError(f"Rules file not found: {path}") from e
-    data.pop("_comment", None)
-    data.pop("_source", None)
-    return _dataclass_from(Rules, data, str(path))
+    return rules_from_dict(data, str(path))
 
 
 def load_stores(config_path: str | Path) -> list[StoreConfig]:
@@ -134,8 +146,8 @@ def load_stores(config_path: str | Path) -> list[StoreConfig]:
                 rules=rules,
                 banned_words_file=base / s.get("banned_words_file", default_banned),
                 banned_word_languages=s.get("banned_word_languages"),
-                image_quality=_dataclass_from(ImageQualityConfig, s.get("image_quality"), f"{where}.image_quality"),
-                brand_detector=_dataclass_from(BrandDetectorConfig, s.get("brand_detector"), f"{where}.brand_detector"),
+                image_quality=image_quality_from_dict(s.get("image_quality"), f"{where}.image_quality"),
+                brand_detector=brand_detector_from_dict(s.get("brand_detector"), f"{where}.brand_detector"),
             )
         )
     return stores

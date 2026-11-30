@@ -19,7 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import auth, pages
+from . import auth, pages, store_pages
 from .crypto import Crypto
 from .db import init_db, make_engine, make_session_factory
 from .deps import LoginRequired, csrf_protect
@@ -102,5 +102,6 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(auth.router)
     app.include_router(pages.router)
+    app.include_router(store_pages.router)
     _register_error_handlers(app)
     return app

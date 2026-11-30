@@ -6,6 +6,7 @@ Optional:  DATABASE_URL        default sqlite:///data/app.db (use Postgres in pr
            GOOGLE_VISION_API_KEY  used only when no Vision key is saved in the app
            SESSION_HTTPS_ONLY  default true; set false only for local http://localhost testing
            APP_FIXTURES_DIR    every store uses this in-memory fixture store instead of Shopify (offline demo)
+           APP_CONFIG_DIR      default ./config: rules templates (rules/*.json) and the banned-words seed file
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ class Settings:
     admin_emails: frozenset[str] = frozenset()
     session_https_only: bool = True
     fixtures_dir: Path | None = None
+    config_dir: Path = Path("config")
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "Settings":
@@ -75,6 +77,7 @@ class Settings:
             admin_emails=admins,
             session_https_only=_truthy(env.get("SESSION_HTTPS_ONLY"), True),
             fixtures_dir=Path(fixtures) if fixtures else None,
+            config_dir=Path((env.get("APP_CONFIG_DIR") or "").strip() or "config"),
         )
 
     def is_admin(self, email: str) -> bool:

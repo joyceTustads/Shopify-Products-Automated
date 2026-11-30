@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit " ~ store.name if store else "Add store" }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>{{ "Edit " ~ store.name if store else "Add a store" }}</h1>
+  {% if store %}<a href="/stores/{{ store.slug }}">Back to store</a>{% endif %}
+</div>
+
+{% if errors %}
+<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% if token_was_typed %}<p class="flash warn">For safety the token you typed was not kept. Enter it again.</p>{% endif %}
+{% endif %}
+
+<form method="post" class="card" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <fieldset>
+    <legend>Store</legend>
+    <label for="name">Store name</label>
+    <input type="text" id="name" name="name" value="{{ v.name or '' }}" required maxlength="200">
+
+    <label for="slug">Slug <span class="hint">used in links; can't be changed later</span></label>
+    {% if store %}
+      <input type="text" id="slug" value="{{ store.slug }}" disabled>
+    {% else %}
+      <input type="text" id="slug" name="slug" value="{{ v.slug or '' }}" required pattern="[a-z0-9][a-z0-9-]*" maxlength="64">
+    {% endif %}
+
+    <label for="shop_domain">Shop domain <span class="hint">the *.myshopify.com domain</span></label>
+    <input type="text" id="shop_domain" name="shop_domain" value="{{ v.shop_domain or '' }}" required placeholder="nordic-wear.myshopify.com">
+
+    <label for="vendor_name">Vendor name <span class="hint">products must have exactly this vendor (step 3)</span></label>
+    <input type="text" id="vendor_name" name="vendor_name" value="{{ v.vendor_name or '' }}" required maxlength="200">
+
+    <label for="token">Admin API token</label>
+    {% if store and store.token_encrypted %}
+      <p class="hint">Saved{% if store.token_last4 %}, ends in {{ store.token_last4 }}{% endif %}. Leave empty to keep it, or paste a new token to replace it.</p>
+    {% elif store %}
+      <p class="hint">No token saved yet.</p>
+    {% endif %}
+    <input type="password" id="token" name="token" value="" autocomplete="new-password" placeholder="shpat_...">
+
+    <label for="api_version">Admin API version</label>
+    <input type="text" id="api_version" name="api_version" value="{{ v.api_version or '' }}" placeholder="2026-10">
+  </fieldset>
+
+  {% if not store %}
+  <fieldset>
+    <legend>Rules</legend>
+    <label for="rules_template">Start from rules file <span class="hint">you can edit the rules after saving</span></label>
+    <select id="rules_template" name="rules_template" required>
+      {% for t in templates %}<option value="{{ t }}" {% if v.rules_template == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+  </fieldset>
+  {% endif %}
+
+  <fieldset>
+    <legend>Checks</legend>
+    <label for="banned_word_languages">Banned-word languages <span class="hint">comma-separated codes, e.g. EN, NO. Empty = every language</span></label>
+    <input type="text" id="banned_word_languages" name="banned_word_languages" value="{{ (v.banned_word_languages or [])|join(', ') }}">
+
+    {% set iq = v.image_quality or {} %}
+    <label for="iq_good_min_side">Good image: shortest side at least (px)</label>
+    <input type="number" id="iq_good_min_side" name="iq_good_min_side" value="{{ iq.good_min_side }}" min="1" step="1" required>
+    <label for="iq_good_min_sharpness">Good image: sharpness at least</label>
+    <input type="number" id="iq_good_min_sharpness" name="iq_good_min_sharpness" value="{{ iq.good_min_sharpness }}" min="0" step="any" required>
+    <label for="iq_very_low_min_side">Very low quality: shortest side below (px)</label>
+    <input type="number" id="iq_very_low_min_side" name="iq_very_low_min_side" value="{{ iq.very_low_min_side }}" min="1" step="1" required>
+    <label for="iq_very_low_sharpness">Very low quality: sharpness below</label>
+    <input type="number" id="iq_very_low_sharpness" name="iq_very_low_sharpness" value="{{ iq.very_low_sharpness }}" min="0" step="any" required>
+    <label for="iq_very_low_contrast">Very low quality: contrast below</label>
+    <input type="number" id="iq_very_low_contrast" name="iq_very_low_contrast" value="{{ iq.very_low_contrast }}" min="0" step="any" required>
+
+    {% set bs = v.brand_settings or {} %}
+    <label for="brand_detector">Brand detector</label>
+    <select id="brand_detector" name="brand_detector">
+      {% for t in brand_types %}<option value="{{ t }}" {% if v.brand_detector == t %}selected{% endif %}>{{ t }}{% if t == "stub" %} (no check: every image needs review){% endif %}</option>{% endfor %}
+    </select>
+    <label for="bd_logo_branded_score">Logo score: branded at or above</label>
+    <input type="number" id="bd_logo_branded_score" name="bd_logo_branded_score" value="{{ bs.logo_branded_score }}" min="0" max="1" step="0.01">
+    <label for="bd_logo_unclear_score">Logo score: unclear at or above</label>
+    <input type="number" id="bd_logo_unclear_score" name="bd_logo_unclear_score" value="{{ bs.logo_unclear_score }}" min="0" max="1" step="0.01">
+    <label for="bd_brand_watchlist">Brand watchlist <span class="hint">comma-separated brand names</span></label>
+    <input type="text" id="bd_brand_watchlist" name="bd_brand_watchlist" value="{{ (bs.brand_watchlist or [])|join(', ') }}">
+    <label><input type="checkbox" name="bd_unclear_on_full_web_matches" value="1" {% if bs.unclear_on_full_web_matches %}checked{% endif %}> Mark images with full web matches as unclear</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Schedule</legend>
+    <label for="daily_activation_limit">Daily activation limit <span class="hint">max products set ACTIVE per day{% if not is_admin %}; only admins can change it{% endif %}</span></label>
+    <input type="number" id="daily_activation_limit" name="daily_activation_limit" value="{{ v.daily_activation_limit }}" min="0" step="1" {% if not is_admin %}readonly{% endif %}>
+    <label for="run_time">Daily dry run at <span class="hint">24-hour clock</span></label>
+    <input type="time" id="run_time" name="run_time" value="{{ v.run_time }}" required>
+    <label for="timezone">Time zone <span class="hint">for the run time and the daily limit</span></label>
+    <input type="text" id="timezone" name="timezone" value="{{ v.timezone }}" required placeholder="Europe/Oslo">
+    {% if not store %}<p class="hint">New stores start in <strong>approve</strong> mode: reports wait for someone to approve them.</p>{% endif %}
+  </fieldset>
+
+  <button type="submit" class="primary">{{ "Save" if store else "Add store" }}</button>
+</form>
+{% endblock %}

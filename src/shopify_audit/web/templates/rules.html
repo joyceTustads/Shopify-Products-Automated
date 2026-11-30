@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Rules · {{ store.name }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Rules: {{ store.name }}</h1>
+  <a href="/stores/{{ store.slug }}">Back to store</a>
+</div>
+
+{% if errors %}<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+<form method="post" class="card" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <fieldset>
+    <legend>Description</legend>
+    <label for="body_keys">Body keys <span class="hint">the &lt;li&gt; keys every description must have, in order, one per line</span></label>
+    <textarea id="body_keys" name="body_keys" rows="7">{{ (rules.body_keys or [])|join("\n") }}</textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>Product types</legend>
+    <p class="hint">Clear a type's name to delete it. Save to get more empty rows.
+      Options: the option names in order (comma-separated); empty = not checked.</p>
+    <input type="hidden" name="pt_count" value="{{ product_types|length }}">
+    <div class="tablewrap">
+    <table class="table">
+      <thead><tr><th>Product type</th><th>Clothing</th><th>Options</th><th>Collection kind</th><th>Collection name</th></tr></thead>
+      <tbody>
+      {% for pt in product_types %}{% set i = loop.index0 %}
+        <tr>
+          <td><input type="text" name="pt_name_{{ i }}" value="{{ pt.name }}" aria-label="Product type"></td>
+          <td><input type="checkbox" name="pt_clothing_{{ i }}" value="1" {% if pt.clothing %}checked{% endif %} aria-label="Clothing"></td>
+          <td><input type="text" name="pt_options_{{ i }}" value="{{ (pt.options or [])|join(', ') }}" aria-label="Options"></td>
+          <td>
+            <select name="pt_kind_{{ i }}" aria-label="Collection kind">
+              <option value="" {% if not pt.collection.kind %}selected{% endif %}>–</option>
+              <option value="gendered" {% if pt.collection.kind == "gendered" %}selected{% endif %}>gendered</option>
+              <option value="fixed" {% if pt.collection.kind == "fixed" %}selected{% endif %}>fixed</option>
+            </select>
+          </td>
+          <td><input type="text" name="pt_collection_{{ i }}" value="{{ pt.collection.name }}" aria-label="Collection name"></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <label for="gendered_collection_template">Collection name template for gendered types <span class="hint">e.g. {name} til {gender} gives "Jakker til menn"</span></label>
+    <input type="text" id="gendered_collection_template" name="gendered_collection_template" value="{{ rules.gendered_collection_template or '' }}">
+  </fieldset>
+
+  <fieldset>
+    <legend>Gender words</legend>
+    <p class="hint">The gender is read from the title and tags. The gender name goes into the collection name.</p>
+    <input type="hidden" name="g_count" value="{{ genders|length }}">
+    <table class="table">
+      <thead><tr><th>Gender (as in the collection name)</th><th>Words that mean it (comma-separated)</th></tr></thead>
+      <tbody>
+      {% for g in genders %}{% set i = loop.index0 %}
+        <tr>
+          <td><input type="text" name="g_name_{{ i }}" value="{{ g.name }}" aria-label="Gender"></td>
+          <td><input type="text" name="g_words_{{ i }}" value="{{ g.words|join(', ') }}" aria-label="Words"></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </fieldset>
+
+  <fieldset>
+    <legend>Other rules (JSON)</legend>
+    <p class="hint">required_metafields, color_option_names, handle_transliteration, plural_suffixes, channels_exclude</p>
+    <textarea name="advanced" rows="10" aria-label="Other rules (JSON)">{{ advanced }}</textarea>
+  </fieldset>
+
+  <button type="submit" class="primary">Save rules</button>
+</form>
+{% endblock %}

@@ -3,22 +3,28 @@
 {% block content %}
 <div class="pagehead">
   <h1>Stores</h1>
+  <a class="button primary" href="/stores/new">Add store</a>
 </div>
 {% if stores %}
+<div class="tablewrap">
 <table class="table">
-  <thead><tr><th>Store</th><th>Domain</th><th>Mode</th><th>Status</th></tr></thead>
+  <thead><tr><th>Store</th><th>Domain</th><th>Mode</th><th>Daily run</th><th>Limit</th><th>Status</th></tr></thead>
   <tbody>
   {% for s in stores %}
     <tr>
-      <td>{{ s.name }}</td>
+      <td><a href="/stores/{{ s.slug }}">{{ s.name }}</a></td>
       <td class="muted">{{ s.shop_domain }}</td>
       <td><span class="badge mode-{{ s.mode }}">{{ s.mode }}</span></td>
-      <td>{% if s.enabled %}enabled{% else %}<span class="muted">disabled</span>{% endif %}</td>
+      <td>{{ s.run_time }} <span class="muted">{{ s.timezone }}</span></td>
+      <td>{{ s.daily_activation_limit }}/day</td>
+      <td>{% if s.enabled %}enabled{% else %}<span class="badge bad">disabled</span>{% endif %}
+          {% if not s.token_encrypted %}<span class="badge warn">no token</span>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
-<p class="empty">No stores yet.</p>
+<p class="empty">No stores yet. <a href="/stores/new">Add the first one</a>.</p>
 {% endif %}
 {% endblock %}

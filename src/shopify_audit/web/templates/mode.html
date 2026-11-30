@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Mode · {{ store.name }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Mode: {{ store.name }}</h1>
+  <a href="/stores/{{ store.slug }}">Back to store</a>
+</div>
+
+{% if errors %}<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+<section class="card">
+  <p>Current mode: <span class="badge mode-{{ store.mode }}">{{ store.mode }}</span></p>
+  <ul>
+    <li><strong>approve</strong>: the daily dry run saves a report, and nothing changes until someone clicks "Approve and apply".</li>
+    <li><strong>automatic</strong>: right after the daily dry run, the would-activate products are changed and set ACTIVE without review,
+        up to the daily limit ({{ store.daily_activation_limit }} per day).</li>
+  </ul>
+</section>
+
+{% if store.mode == "approve" %}
+<section class="card">
+  <h2>Switch to automatic</h2>
+  {% if is_admin %}
+  <div class="flash warn" role="alert">
+    <strong>Warning:</strong> in automatic mode, products in <strong>{{ store.shop_domain }}</strong> are changed and published
+    every day at {{ store.run_time }} ({{ store.timezone }}) with nobody reviewing the report first.
+    Up to {{ store.daily_activation_limit }} products per day are set ACTIVE.
+  </div>
+  <form method="post" action="/stores/{{ store.slug }}/mode">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="mode" value="automatic">
+    <label for="confirm_slug">Type the store slug <code>{{ store.slug }}</code> to confirm</label>
+    <input type="text" id="confirm_slug" name="confirm_slug" required autocomplete="off">
+    <p><button type="submit" class="danger">Switch to automatic</button></p>
+  </form>
+  {% else %}
+  <p class="muted">Only admins can switch a store to automatic mode.</p>
+  {% endif %}
+</section>
+{% else %}
+<section class="card">
+  <h2>Switch back to approve</h2>
+  <form method="post" action="/stores/{{ store.slug }}/mode">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="mode" value="approve">
+    <button type="submit" class="primary">Switch to approve</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ store.name }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>{{ store.name }}</h1>
+    <span class="muted">{{ store.shop_domain }}</span>
+    <span class="badge mode-{{ store.mode }}">{{ store.mode }}</span>
+    {% if not store.enabled %}<span class="badge bad">disabled</span>{% endif %}
+  </div>
+  <div class="actions">
+    {% block store_actions %}{% endblock %}
+    <a class="button" href="/stores/{{ store.slug }}/edit">Edit</a>
+    <a class="button" href="/stores/{{ store.slug }}/rules">Rules</a>
+    <a class="button" href="/stores/{{ store.slug }}/mode">Mode</a>
+    <form method="post" action="/stores/{{ store.slug }}/enabled" class="inline"
+          {% if store.enabled %}data-confirm="Disable this store? It stops all scheduled runs and applies."{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="enabled" value="{{ '0' if store.enabled else '1' }}">
+      <button type="submit">{{ "Disable" if store.enabled else "Enable" }}</button>
+    </form>
+  </div>
+</div>
+
+{% block store_body %}{% endblock %}
+
+<section class="card">
+  <h2>Settings</h2>
+  <table class="table">
+    <tr><th>Vendor name</th><td>{{ store.vendor_name }}</td></tr>
+    <tr><th>Admin API token</th><td>{% if store.token_encrypted %}saved{% if store.token_last4 %}, ends in {{ store.token_last4 }}{% endif %}{% else %}<span class="badge warn">not set</span>{% endif %}</td></tr>
+    <tr><th>Mode</th><td>{{ store.mode }}</td></tr>
+    <tr><th>Daily activation limit</th><td>{{ store.daily_activation_limit }}</td></tr>
+    <tr><th>Daily dry run</th><td>{{ store.run_time }} ({{ store.timezone }})</td></tr>
+    <tr><th>Rules</th><td>{{ store.rules_template or "custom" }}{% if store.rules %}: {{ (store.rules.product_types or {})|length }} product types{% endif %}</td></tr>
+    <tr><th>Banned-word languages</th><td>{{ (store.banned_word_languages or [])|join(", ") or "all" }}</td></tr>
+    <tr><th>Brand detector</th><td>{{ store.brand_detector }}</td></tr>
+    <tr><th>Image quality</th><td>{% for k, val in (store.image_quality or {}).items() %}{{ k }} {{ val }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
+    <tr><th>Admin API version</th><td>{{ store.api_version }}</td></tr>
+  </table>
+</section>
+{% endblock %}
