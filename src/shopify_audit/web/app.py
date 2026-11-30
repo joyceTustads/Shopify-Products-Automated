@@ -25,7 +25,7 @@ from . import approve, audit_pages, auth, banned_words, pages, report_pages, set
 from .crypto import Crypto
 from .db import init_db, make_engine, make_session_factory
 from .deps import LoginRequired, csrf_protect
-from .logs import install_log_masking
+from .logs import configure_app_logging, install_log_masking
 from .runner import DetectorFactory, FixtureStores, GatewayFactory, JobRunner
 from .scheduler import DailyScheduler
 from .settings import Settings
@@ -91,6 +91,7 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     """Build the app. Tests pass fakes for Google sign-in, the store gateway and the job executor, and
     start_scheduler=False (they fire the daily job themselves)."""
     install_log_masking()
+    configure_app_logging()
     settings = settings or Settings.from_env()
     engine = engine or make_engine(settings.database_url)
     init_db(engine)

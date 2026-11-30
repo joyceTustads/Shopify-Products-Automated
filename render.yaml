@@ -1,0 +1,47 @@
+# Render Blueprint: the web app plus a Postgres database. See README, "Deploy for the team".
+# Values marked `sync: false` are asked for when you create the Blueprint; they are never stored in git.
+services:
+  - type: web
+    name: listing-audit
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: frankfurt
+    numInstances: 1            # keep exactly one: the daily scheduler runs inside the app
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: listing-audit-db
+          property: connectionString
+      - key: ALLOWED_EMAIL_DOMAIN
+        value: trustads.digital
+      - key: SESSION_SECRET
+        generateValue: true    # a random value Render creates once
+      - key: APP_ENCRYPTION_KEY
+        sync: false            # a Fernet key you generate (README); keep a copy in your password manager
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false            # comma-separated; only they can switch a store to automatic or change its limit
+    # Optional, add in the Render dashboard if you want it: GOOGLE_VISION_API_KEY (or save the key on the
+    # app's Settings page instead).
+
+databases:
+  - name: listing-audit-db
+    plan: basic-256mb
+    region: frankfurt
+    databaseName: listing_audit
+    user: listing_audit
+    ipAllowList: []            # no access from the internet; only your Render services can connect
+
+# Prefer SQLite on a disk instead of Postgres? Delete the `databases:` section and the DATABASE_URL entry,
+# and add this under the web service (the Dockerfile already points DATABASE_URL at /data/app.db):
+#
+#    disk:
+#      name: data
+#      mountPath: /data
+#      sizeGB: 1

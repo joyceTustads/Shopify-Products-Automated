@@ -23,3 +23,17 @@ def install_log_masking() -> None:
 
     factory._masks_secrets = True  # type: ignore[attr-defined]
     logging.setLogRecordFactory(factory)
+
+
+def configure_app_logging() -> None:
+    """Send the app's own INFO logs (scheduler, job results) to stderr, where Render shows them. Uvicorn only
+    sets up its own loggers. Every record is masked by install_log_masking()."""
+    logger = logging.getLogger("shopify_audit")
+    if any(getattr(h, "_listing_audit", False) for h in logger.handlers):
+        return
+    handler = logging.StreamHandler()
+    handler._listing_audit = True  # type: ignore[attr-defined]
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # httpx logs every URL at INFO

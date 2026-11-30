@@ -6,6 +6,7 @@ Audits every **ARCHIVED** product in each of your Shopify stores, writes a repor
 - **Dry run is the default.** A normal run only reads from Shopify and writes a report on your computer.
 - Writes happen only with `--apply --store <slug>`, after you type the store's slug to approve that store's latest report.
 - Tokens are read from environment variables (or a local `.env` file that git ignores). They are never printed or logged.
+- The team can also use it as a web app (Google sign-in, daily schedule, approve in the browser). See [Deploy for the team](#deploy-for-the-team).
 
 ## What it checks (in this order)
 
@@ -131,6 +132,161 @@ shopify-audit derive-rules export.csv                 # format rules found in a 
 
 Tune the image thresholds on your own photos. Run `image-metrics` on a few images you consider good and a few you'd reject, then set `good_min_sharpness` and `very_low_sharpness` between them.
 
+## Deploy for the team
+
+The web app (`src/shopify_audit/web/`) uses the same checks, reports and apply code as the command line. Employees
+sign in with their **@trustads.digital** Google account. Everything they do is in the app's **Audit log**.
+
+What the team can do in the app:
+
+- **Add, edit or disable a store.** Fields: name, slug, `*.myshopify.com` domain, Admin API token, vendor name,
+  rules (start from a file in `config/rules/`, then edit them), banned-word languages, image-quality thresholds,
+  brand detector, daily activation limit, daily run time and time zone.
+- **Read reports.** Each store's reports show the summary first. Filter the products by *would activate*,
+  *blocked* and *flagged*, and download the report as `.md` or `.json`.
+- **Run a dry run.** Click **Run dry run now** at any time.
+- **Approve and apply.** This applies the latest report's *would-activate* products, up to the daily limit.
+- **Edit the banned-words list.** The list starts as a copy of `config/banned_words.txt`.
+
+Every enabled store also gets a dry run each day at its run time:
+
+- **approve mode** (the default): the report waits until someone approves it.
+- **automatic mode**: the would-activate products are applied right after the dry run, up to the daily limit.
+- Only the **admins** listed in `ADMIN_EMAILS` can switch a store to automatic or change its daily limit.
+
+You need: a Google Workspace account for trustads.digital that can create a Google Cloud project, a
+[Render](https://render.com) account, and this repository on GitHub.
+
+### 1. Create the Google sign-in (OAuth) client
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/), signed in with your @trustads.digital account.
+   Create a project, for example "Listing audit".
+2. Go to **APIs & Services → OAuth consent screen**. Newer consoles call it **Google Auth Platform → Branding /
+   Audience**.
+   - App name: "Listing audit". Support email: yours.
+   - **User type / Audience: Internal.** Only accounts in your Workspace can then sign in at all. The app checks
+     the domain again on every sign-in.
+   - Scopes: `openid`, `email`, `profile`. These are the defaults and nothing else is needed.
+3. Go to **Credentials → Create credentials → OAuth client ID** (or **Clients → Create client**):
+   - Application type: **Web application**.
+   - **Authorized redirect URIs:** `https://listing-audit.onrender.com/auth/callback`. Use your service's real
+     Render URL, and add your own domain too if you add one later. For a local test, also add
+     `http://127.0.0.1:8000/auth/callback`.
+4. Copy the **Client ID** and **Client secret** into your password manager.
+
+### 2. Generate the encryption key
+
+Store tokens and the Google Vision key are saved encrypted with this key. Run this on your computer, in the
+project's `.venv`:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Save the output in your password manager as `APP_ENCRYPTION_KEY`. **If this key is lost or changed, the saved
+tokens can't be read any more.** You would then have to enter every store token and the Vision key again.
+
+To change the key later, set `APP_ENCRYPTION_KEY=<new key>,<old key>`. The app can then read secrets saved with
+either key. Re-save each store token so it's encrypted with the new key, then remove the old key.
+
+### 3. Deploy on Render
+
+1. Make sure the branch you want to run, normally `main`, is on GitHub.
+2. In Render: **New → Blueprint**. Pick this repository. Render reads `render.yaml` and creates:
+   - the web service **listing-audit**, built from the `Dockerfile`
+   - a private Postgres database, **listing-audit-db**, that only your Render services can reach
+3. Render asks for the secret values. Paste them in:
+
+   | Variable | Value |
+   |---|---|
+   | `APP_ENCRYPTION_KEY` | the key from step 2 |
+   | `GOOGLE_CLIENT_ID` | from step 1 |
+   | `GOOGLE_CLIENT_SECRET` | from step 1 |
+   | `ADMIN_EMAILS` | comma-separated, e.g. `joyce@trustads.digital,ops@trustads.digital` |
+
+   These are set for you: `ALLOWED_EMAIL_DOMAIN=trustads.digital`, `SESSION_SECRET` (random) and `DATABASE_URL`
+   (the database). Optionally add `GOOGLE_VISION_API_KEY` under **Environment**, or save the key on the app's
+   **Settings** page later.
+4. Click **Apply** and wait for the deploy to finish. Open `https://<your service>.onrender.com/healthz`. It should
+   say `ok`.
+5. If your service URL isn't `listing-audit.onrender.com`, update the redirect URI in Google (step 1.3) to match.
+6. Keep the service at **one instance**. The daily scheduler runs inside the app. Even with two instances, a store
+   never runs two jobs at once (the second is recorded as *skipped_busy*), but the extra instance would only cause
+   those skips.
+
+To use SQLite on a Render disk instead of Postgres, see the comment at the end of `render.yaml`. In that case, check
+after the first deploy that the app can write to `/data`. The image runs as a non-root user.
+
+All the settings:
+
+| Variable | Required | What it does |
+|---|---|---|
+| `APP_ENCRYPTION_KEY` | yes | Fernet key(s) that encrypt saved tokens |
+| `SESSION_SECRET` | yes | signs the sign-in cookie |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | yes | the Google sign-in client |
+| `ALLOWED_EMAIL_DOMAIN` | yes | only verified Google Workspace accounts of this domain can sign in |
+| `ADMIN_EMAILS` | no | who may switch a store to automatic or change its daily limit |
+| `DATABASE_URL` | no | default `sqlite:////data/app.db`; Postgres in production |
+| `GOOGLE_VISION_API_KEY` | no | used only when no key is saved on the Settings page |
+| `SESSION_HTTPS_ONLY` | no | default `true`; set `false` only for a local `http://` test |
+| `APP_FIXTURES_DIR` | no | offline demo: every store uses this fixture store in memory |
+
+The app won't start if a required variable is missing. It never prints secret values.
+
+### 4. First sign-in
+
+1. Open `https://<your service>.onrender.com` and click **Sign in with Google**.
+2. Choose your @trustads.digital account. You land on **Stores**. If your address is in `ADMIN_EMAILS`, you see an
+   **admin** badge next to it.
+3. Anyone else signing in needs a verified @trustads.digital Workspace account. Other accounts are refused, and the
+   refusal is logged.
+
+### 5. Add a store
+
+1. Create the store's Admin API token as described in [Create a per-store token](#create-a-per-store-token).
+2. In the app, open **Stores → Add store** and fill in the form:
+   - **Vendor name:** exactly the vendor your products must have.
+   - **Rules:** pick a rules file to start from. You can edit the rules afterwards under **Rules**.
+   - **Admin API token:** paste the `shpat_...` token. After saving, the app only ever shows "saved, ends in …".
+   - **Brand detector:** `google_vision` needs the Vision key on the **Settings** page. `stub` sends every image
+     to review.
+   - **Daily dry run** time and **time zone.** The daily limit counts per day in this time zone.
+3. Save. New stores always start in **approve** mode.
+4. Click **Run dry run now**. When it finishes, read the report. Use the filters to check what's *blocked* and
+   *flagged*.
+5. If it looks right, click **Approve and apply** and type the store slug to confirm. Here's what the app then
+   does:
+   - **Which products:** only *would-activate* products from that report, at most the daily limit.
+   - **Re-check:** each product is checked again on fresh data right before writing.
+   - **Writes:** each write is skipped if it's already done, and a failed write is never retried blindly.
+6. **Automatic mode:** an admin can open **Mode**, read the warning and type the slug. From then on, the daily dry
+   run is followed straight away by an apply, still never past the daily limit. Anyone can switch a store back to
+   approve.
+
+### Day to day
+
+- **Banned words:** search, add, remove or paste many lines, and test a text against the list. Changes apply from
+  the next dry run. The command line keeps using `config/banned_words.txt`. Download the app's list from the
+  same page if you want them to match.
+- **Audit log:** shows who signed in, who changed a store, its rules or mode, who ran or approved what, and every
+  automatic apply.
+- **Restarts:** if the app restarts during a job, that job is marked *interrupted*. Run a new dry run; writes
+  are idempotent, so re-applying never duplicates anything.
+- **Updates:** push to the deployed branch and Render redeploys. The database keeps stores, reports and the audit
+  log.
+- **Backups:** Render Postgres has daily backups on paid plans. Check them under the database's **Recovery** tab.
+
+### Run the web app on your computer
+
+```bash
+pip install -r requirements-dev.txt && pip install -e . --no-deps
+python -m shopify_audit.web          # http://127.0.0.1:8000
+```
+
+Put the variables in your git-ignored `.env`, with `SESSION_HTTPS_ONLY=false`. Add
+`APP_FIXTURES_DIR=tests/fixtures/demo_store` to try everything against the offline demo store: nothing then
+reaches Shopify, and applies only change memory.
+
 ## Project layout
 
 ```
@@ -147,5 +303,8 @@ src/shopify_audit/
   pipeline.py      runs steps 1-8
   apply.py         --apply: read-before-write, idempotent, no blind retries
   reporting.py     Markdown + JSON reports
+  web/             the team web app: app.py (FastAPI), auth.py (Google sign-in), stores.py,
+                   runner.py (jobs, per-store lock, apply + daily limit), scheduler.py,
+                   banned_words.py, models.py (database), crypto.py, templates/, static/
 tests/             pytest, fixtures only, network disabled
 ```

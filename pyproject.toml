@@ -33,6 +33,7 @@ dev = ["pytest==9.2.0"]
 
 [project.scripts]
 shopify-audit = "shopify_audit.cli:main"
+shopify-audit-web = "shopify_audit.web.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

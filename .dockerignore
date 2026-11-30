@@ -1,0 +1,18 @@
+# Never send secrets, local data or reports into the image
+.env
+*.token
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+reports/
+image_cache/
+# not needed to run the app
+.git/
+.venv/
+.vscode/
+.pytest_cache/
+**/__pycache__/
+*.egg-info/
+tests/
