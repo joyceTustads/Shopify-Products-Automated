@@ -265,3 +265,17 @@ def test_env_file_duplicates_are_reported_by_name_only(tmp_path, monkeypatch, ca
     assert "APP_TEST_KEY_X is set more than once" in caplog.text
     assert "APP_TEST_SHELL_Y is already set in this terminal" in caplog.text
     assert "secret-value" not in caplog.text
+
+
+@pytest.mark.parametrize("over,message", [
+    ({"GOOGLE_CLIENT_ID": "replace_me.apps.googleusercontent.com"}, "still the placeholder"),
+    ({"GOOGLE_CLIENT_ID": "GOCSPX-abc", "GOOGLE_CLIENT_SECRET": "123-abc.apps.googleusercontent.com"}, "look swapped"),
+    ({"GOOGLE_CLIENT_ID": "<123-abc.apps.googleusercontent.com>"}, "should be one word ending in"),
+    ({"GOOGLE_CLIENT_ID": "123-abc.apps.googleusercontent"}, "should be one word ending in"),
+    ({"GOOGLE_CLIENT_SECRET": "replace_me"}, "GOOGLE_CLIENT_SECRET is still the placeholder"),
+])
+def test_google_client_copy_mistakes_are_caught(over, message):
+    with pytest.raises(SettingsError, match=message) as e:
+        Settings.from_env(env(**over))
+    for v in over.values():
+        assert v not in str(e.value)

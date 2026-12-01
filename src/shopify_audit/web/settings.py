@@ -28,6 +28,24 @@ class SettingsError(RuntimeError):
     pass
 
 
+GOOGLE_ID_SUFFIX = ".apps.googleusercontent.com"
+
+
+def _check_google_client(client_id: str, client_secret: str) -> None:
+    """Catch the usual copy-paste mistakes before Google answers 'invalid_client'. Never shows the values."""
+    if "replace" in client_id.lower():
+        raise SettingsError("GOOGLE_CLIENT_ID is still the placeholder from .env.example: paste the Client ID of "
+                            "your Google OAuth client (README, 'Create the Google sign-in (OAuth) client')")
+    if client_secret.endswith(GOOGLE_ID_SUFFIX):
+        raise SettingsError("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET look swapped: the ID is the one ending in "
+                            f"{GOOGLE_ID_SUFFIX}")
+    if not client_id.endswith(GOOGLE_ID_SUFFIX) or any(c.isspace() for c in client_id):
+        raise SettingsError(f"GOOGLE_CLIENT_ID should be one word ending in {GOOGLE_ID_SUFFIX} "
+                            "(check for < >, spaces, or a cut-off copy)")
+    if "replace" in client_secret.lower():
+        raise SettingsError("GOOGLE_CLIENT_SECRET is still the placeholder from .env.example")
+
+
 def _truthy(value: str | None, default: bool) -> bool:
     if value is None or value.strip() == "":
         return default
@@ -55,6 +73,7 @@ class Settings:
         if missing:
             raise SettingsError("missing environment variable(s): " + ", ".join(missing)
                                 + " (see README, 'Deploy for the team')")
+        _check_google_client(env["GOOGLE_CLIENT_ID"].strip(), env["GOOGLE_CLIENT_SECRET"].strip())
         domain = env["ALLOWED_EMAIL_DOMAIN"].strip().lower().lstrip("@")
         if not _DOMAIN_RE.match(domain):
             raise SettingsError("ALLOWED_EMAIL_DOMAIN must be a domain like trustads.digital")
