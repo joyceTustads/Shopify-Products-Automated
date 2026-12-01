@@ -27,6 +27,8 @@
   </div>
 </div>
 
+{% include "_shopify_panel.html" %}
+
 {% if store.running_run_id %}
 <p class="flash warn">A job is running: <a href="/runs/{{ store.running_run_id }}">#{{ store.running_run_id }}</a>.</p>
 {% endif %}
@@ -66,7 +68,7 @@
   <h2>Settings</h2>
   <table class="table">
     <tr><th>Vendor name</th><td>{{ store.vendor_name }}</td></tr>
-    <tr><th>Admin API token</th><td>{% if store.token_encrypted %}saved{% if store.token_last4 %}, ends in {{ store.token_last4 }}{% endif %}{% else %}<span class="badge warn">not set</span>{% endif %}</td></tr>
+    <tr><th>Shopify connection</th><td>{% if store.token_source == "shopify" %}connected with Shopify{% elif store.token_encrypted %}pasted token, ends in {{ store.token_last4 }}{% else %}<span class="badge warn">not connected</span>{% endif %}</td></tr>
     <tr><th>Mode</th><td>{{ store.mode }}</td></tr>
     <tr><th>Daily activation limit</th><td>{{ store.daily_activation_limit }}</td></tr>
     <tr><th>Daily dry run</th><td>{{ store.run_time }} ({{ store.timezone }}){% if next_run %}, next on {{ next_run|localtime(store.timezone) }}{% elif not store.enabled %}, not scheduled while disabled{% endif %}</td></tr>

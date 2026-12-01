@@ -32,16 +32,31 @@
     <label for="vendor_name">Vendor name <span class="hint">products must have exactly this vendor (step 3)</span></label>
     <input type="text" id="vendor_name" name="vendor_name" value="{{ v.vendor_name or '' }}" required maxlength="200">
 
-    <label for="token">Admin API token</label>
-    {% if store and store.token_encrypted %}
-      <p class="hint">Saved{% if store.token_last4 %}, ends in {{ store.token_last4 }}{% endif %}. Leave empty to keep it, or paste a new token to replace it.</p>
-    {% elif store %}
-      <p class="hint">No token saved yet.</p>
-    {% endif %}
-    <input type="password" id="token" name="token" value="" autocomplete="new-password" placeholder="shpat_...">
-
     <label for="api_version">Admin API version</label>
     <input type="text" id="api_version" name="api_version" value="{{ v.api_version or '' }}" placeholder="2026-10">
+  </fieldset>
+
+  <fieldset>
+    <legend>Shopify connection</legend>
+    <p class="hint">Create an app for this store in your Shopify Dev Dashboard (see README, "Connect a store").
+      Copy its Client ID and Client secret from the app's <strong>Settings</strong>. After saving, click
+      <strong>Connect with Shopify</strong> on the store page.</p>
+    <label for="shopify_client_id">Shopify app Client ID</label>
+    <input type="text" id="shopify_client_id" name="shopify_client_id" value="{{ v.shopify_client_id or '' }}" autocomplete="off" maxlength="100">
+
+    <label for="shopify_client_secret">Shopify app Client secret</label>
+    {% if store and store.client_secret_encrypted %}
+      <p class="hint">Saved{% if store.client_secret_last4 %}, ends in {{ store.client_secret_last4 }}{% endif %}. Leave empty to keep it.</p>
+    {% endif %}
+    <input type="password" id="shopify_client_secret" name="shopify_client_secret" value="" autocomplete="new-password">
+
+    <details>
+      <summary>Advanced: paste an existing Admin API access token instead</summary>
+      <p class="hint">Only for a store that already has a token from an older custom app.
+        {% if store and store.token_source == "manual" and store.token_encrypted %}Saved{% if store.token_last4 %}, ends in {{ store.token_last4 }}{% endif %}. Leave empty to keep it.{% endif %}</p>
+      <label for="token">Admin API access token</label>
+      <input type="password" id="token" name="token" value="" autocomplete="new-password" placeholder="shpat_...">
+    </details>
   </fieldset>
 
   {% if not store %}

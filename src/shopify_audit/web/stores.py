@@ -22,13 +22,15 @@ DOMAIN_RE = re.compile(r"^[a-z0-9][a-z0-9-]*\.myshopify\.com$")
 API_VERSION_RE = re.compile(r"^\d{4}-\d{2}$")
 RUN_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 LANG_RE = re.compile(r"^[A-Z]{2,3}$")
+CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{16,100}$")
 TEMPLATE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.json$")
 BRAND_TYPES = ("stub", "google_vision")
 MAX_DAILY_LIMIT = 10_000
 
 # editable store columns, in form order (the token is handled separately and never compared or shown)
-AUDITED_FIELDS = ["name", "shop_domain", "vendor_name", "api_version", "banned_word_languages", "image_quality",
-                  "brand_detector", "brand_settings", "daily_activation_limit", "run_time", "timezone"]
+AUDITED_FIELDS = ["name", "shop_domain", "vendor_name", "api_version", "shopify_client_id", "banned_word_languages",
+                  "image_quality", "brand_detector", "brand_settings", "daily_activation_limit", "run_time",
+                  "timezone"]
 ADVANCED_RULE_KEYS = ["required_metafields", "color_option_names", "handle_transliteration", "plural_suffixes",
                       "channels_exclude"]
 
@@ -67,6 +69,7 @@ def default_brand_settings() -> dict[str, Any]:
 class StoreInput:
     values: dict[str, Any] = field(default_factory=dict)  # Store column -> new value
     token: str | None = None                              # a new token was typed in
+    client_secret: str | None = None                      # a new Shopify app client secret was typed in
     errors: list[str] = field(default_factory=list)
 
 
@@ -98,7 +101,7 @@ def _number(form: Any, name: str, label: str, errors: list[str], cast: type = fl
 
 
 def parse_store_form(form: Any, *, existing: Store | None, admin: bool, slug_taken: bool = False,
-                     config_dir: Path | None = None) -> StoreInput:
+                     config_dir: Path | None = None, domain_taken: bool = False) -> StoreInput:
     """Validate the add/edit form. `existing` is None when adding a store."""
     out = StoreInput()
     errors = out.errors
@@ -125,6 +128,8 @@ def parse_store_form(form: Any, *, existing: Store | None, admin: bool, slug_tak
     domain = _text(form, "shop_domain").lower().removeprefix("https://").rstrip("/")
     if not DOMAIN_RE.match(domain):
         errors.append("Shop domain: the store's *.myshopify.com domain, e.g. nordic-wear.myshopify.com")
+    elif domain_taken:
+        errors.append(f"Shop domain: {domain} is already used by another store in this app")
     v["shop_domain"] = domain
 
     v["vendor_name"] = _text(form, "vendor_name")
@@ -142,6 +147,18 @@ def parse_store_form(form: Any, *, existing: Store | None, admin: bool, slug_tak
             errors.append("Admin API token: that doesn't look like a token (no spaces, 20+ characters)")
         else:
             out.token = token
+
+    client_id = _text(form, "shopify_client_id")
+    if client_id and not CLIENT_ID_RE.match(client_id):
+        errors.append("Shopify app Client ID: copy it from the app's Settings page in the Dev Dashboard")
+    v["shopify_client_id"] = client_id
+    secret = form.get("shopify_client_secret")
+    secret = secret.strip() if isinstance(secret, str) else ""
+    if secret:
+        if any(c.isspace() for c in secret) or not 16 <= len(secret) <= 300:
+            errors.append("Shopify app Client secret: that doesn't look like a client secret (no spaces, 16+ characters)")
+        else:
+            out.client_secret = secret
 
     langs = _list(_text(form, "banned_word_languages"), upper=True)
     bad = [x for x in langs if not LANG_RE.match(x)]
@@ -206,7 +223,7 @@ def form_values(store: Store | None) -> dict[str, Any]:
         return {"api_version": DEFAULT_API_VERSION, "image_quality": default_image_quality(),
                 "brand_detector": "google_vision", "brand_settings": default_brand_settings(),
                 "daily_activation_limit": DEFAULT_DAILY_LIMIT, "run_time": DEFAULT_RUN_TIME,
-                "timezone": DEFAULT_TIMEZONE, "banned_word_languages": None}
+                "timezone": DEFAULT_TIMEZONE, "banned_word_languages": None, "shopify_client_id": ""}
     return {f: getattr(store, f) for f in ["slug", "rules_template", *AUDITED_FIELDS]}
 
 

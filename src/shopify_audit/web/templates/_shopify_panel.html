@@ -1,0 +1,42 @@
+<section class="card">
+  <h2>Shopify connection</h2>
+  {% if shopify.demo %}
+    <p class="flash warn">Demo mode (APP_FIXTURES_DIR): this store uses the offline demo store, so no Shopify connection is needed.</p>
+  {% elif store.token_source == "shopify" %}
+    <p><span class="badge ok">connected</span> with Shopify on {{ store.connected_at|localtime(store.timezone) }}
+      {% if store.connected_by %}by {{ store.connected_by }}{% endif %}.
+      {% if store.refresh_expires_at %}Access renews automatically; Shopify needs this store to be used at least every
+      90 days (next deadline {{ store.refresh_expires_at|localtime(store.timezone, "%Y-%m-%d") }}).{% endif %}</p>
+    {% if shopify.missing %}<p class="flash error">Shopify did not grant: {{ shopify.missing|join(", ") }}. Add these scopes to the app in the Dev Dashboard, then connect again.</p>{% endif %}
+  {% elif store.token_encrypted %}
+    <p>Uses a pasted Admin API token (ends in {{ store.token_last4 }}). You can switch to "Connect with Shopify" at any time.</p>
+  {% else %}
+    <p><span class="badge warn">not connected</span> Dry runs can't start until this store is connected.</p>
+  {% endif %}
+
+  {% if not shopify.demo %}
+  <p class="actions">
+    {% if shopify.can_connect %}
+      <a class="button primary" href="/stores/{{ store.slug }}/shopify/connect">{{ "Connect again" if store.token_source == "shopify" else "Connect with Shopify" }}</a>
+    {% else %}
+      <span class="muted">Add the Shopify app's Client ID and Client secret under <a href="/stores/{{ store.slug }}/edit">Edit</a> first.</span>
+    {% endif %}
+  </p>
+  <details {% if not store.token_encrypted %}open{% endif %}>
+    <summary>Setup in the Shopify Dev Dashboard</summary>
+    <ol>
+      <li>In the <a href="https://dev.shopify.com/dashboard" rel="noopener" target="_blank">Dev Dashboard</a>, create an app for this store, e.g. "Listing audit – {{ store.name }}".</li>
+      <li>Version settings: <strong>App URL</strong> <code>{{ shopify.app_url }}</code>, <strong>Embed app in Shopify admin</strong> off,
+        <strong>Allowed redirection URL</strong> <code>{{ shopify.redirect_url }}</code>,
+        <strong>Scopes</strong> <code>{{ shopify.scopes }}</code>. Release the version.</li>
+      <li>Settings → <strong>IP allowlist</strong>: add the app server's outgoing IP addresses (Render: the service's
+        <em>Outbound IP addresses</em>; on your computer: your public IP) and turn on enforcement.</li>
+      <li>Distribution → <strong>Custom distribution</strong> → enter <code>{{ store.shop_domain }}</code> → generate the install link.</li>
+      <li>Copy the app's Client ID and Client secret into this store under <a href="/stores/{{ store.slug }}/edit">Edit</a>.</li>
+      <li>Open the install link (store owner, or a collaborator with the "Manage and install apps and channels" permission)
+        and approve. Shopify sends you back here and the store is connected. If the app is already installed, click
+        <strong>Connect with Shopify</strong> above instead.</li>
+    </ol>
+  </details>
+  {% endif %}
+</section>

@@ -84,7 +84,7 @@ def test_create_store_defaults_and_encrypted_token(signed_in, web_db, web_app):
     assert st.token_encrypted and TOKEN not in st.token_encrypted
     assert web_app.state.crypto.decrypt(st.token_encrypted) == TOKEN
     assert st.token_last4 == TOKEN[-4:]
-    assert f"saved, ends in {TOKEN[-4:]}" in r.text
+    assert f"pasted token, ends in {TOKEN[-4:]}" in r.text
     assert TOKEN not in r.text
     actions = audit_actions(web_db)
     assert actions[-1][0] == "store_created" and actions[-1][1]["token"] == "saved"
@@ -118,7 +118,7 @@ def test_store_without_token_can_be_saved(signed_in, web_db):
     r = create(signed_in, token="")
     assert r.status_code == 200
     assert get_store(web_db).token_encrypted is None
-    assert "not set" in r.text
+    assert "not connected" in r.text
 
 
 @pytest.mark.parametrize("field,value,message", [

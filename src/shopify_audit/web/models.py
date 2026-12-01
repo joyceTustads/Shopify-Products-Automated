@@ -93,8 +93,21 @@ class Store(Base):
     vendor_name: Mapped[str] = mapped_column(String(200))         # exact vendor products must have (step 3)
     api_version: Mapped[str] = mapped_column(String(16), default=DEFAULT_API_VERSION)
 
+    # Admin API access token: from "Connect with Shopify" (token_source "shopify") or pasted by hand ("manual")
     token_encrypted: Mapped[str | None] = mapped_column(Text)
     token_last4: Mapped[str] = mapped_column(String(4), default="")
+    token_source: Mapped[str] = mapped_column(String(16), default="")
+    # the store's app in Trustads' Shopify Dev Dashboard (custom distribution for this store)
+    shopify_client_id: Mapped[str] = mapped_column(String(100), default="")
+    client_secret_encrypted: Mapped[str | None] = mapped_column(Text)
+    client_secret_last4: Mapped[str] = mapped_column(String(4), default="")
+    # expiring offline tokens (apps created from December 2026): 1 h access token, 90-day refresh token
+    refresh_token_encrypted: Mapped[str | None] = mapped_column(Text)
+    token_expires_at: Mapped[datetime | None]
+    refresh_expires_at: Mapped[datetime | None]
+    granted_scopes: Mapped[str] = mapped_column(String(500), default="")
+    connected_at: Mapped[datetime | None]
+    connected_by: Mapped[str] = mapped_column(String(320), default="")  # email, or "Shopify install link"
 
     rules: Mapped[dict[str, Any]] = mapped_column(default=dict)   # same shape as config/rules/*.json
     rules_template: Mapped[str] = mapped_column(String(200), default="")  # file the rules were copied from

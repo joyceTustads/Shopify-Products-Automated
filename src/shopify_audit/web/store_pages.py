@@ -13,6 +13,7 @@ from . import audit
 from .crypto import last4
 from .deps import current_user, flash, get_db, is_admin
 from .models import KIND_DRY_RUN, MODE_APPROVE, MODE_AUTOMATIC, STATUS_SUCCEEDED, Run, Store, User
+from .shopify_oauth import CALLBACK_PATH, INSTALL_PATH, SCOPES, missing_scopes
 from .stores import (BRAND_TYPES, advanced_rules_json, changes, form_values, parse_rules_form, parse_store_form,
                      rule_templates, values_from_submitted)
 from .templating import render
@@ -21,6 +22,51 @@ router = APIRouter()
 
 EMPTY_PRODUCT_TYPE_ROWS = 3
 EMPTY_GENDER_ROWS = 2
+
+
+def _domain_taken(db: Session, form, store_id: int | None) -> bool:
+    domain = str(form.get("shop_domain") or "").strip().lower().removeprefix("https://").rstrip("/")
+    q = select(Store.id).where(Store.shop_domain == domain)
+    if store_id is not None:
+        q = q.where(Store.id != store_id)
+    return db.scalar(q) is not None
+
+
+def _disconnect(store: Store) -> None:
+    store.token_encrypted = None
+    store.token_last4 = ""
+    store.token_source = ""
+    store.refresh_token_encrypted = None
+    store.token_expires_at = store.refresh_expires_at = store.connected_at = None
+    store.granted_scopes = ""
+    store.connected_by = ""
+
+
+def _save_secrets(request: Request, store: Store, inp) -> dict[str, str]:  # noqa: ANN001
+    """Encrypt a newly typed token or client secret. Returns audit details (never the values)."""
+    crypto = request.app.state.crypto
+    changed: dict[str, str] = {}
+    if inp.token:
+        replaced = store.token_encrypted is not None
+        _disconnect(store)
+        store.token_encrypted = crypto.encrypt(inp.token)
+        store.token_last4 = last4(inp.token)
+        store.token_source = "manual"
+        changed["token"] = "replaced" if replaced else "saved"
+    if inp.client_secret:
+        replaced = store.client_secret_encrypted is not None
+        store.client_secret_encrypted = crypto.encrypt(inp.client_secret)
+        store.client_secret_last4 = last4(inp.client_secret)
+        changed["client_secret"] = "replaced" if replaced else "saved"
+    return changed
+
+
+def _shopify_panel(request: Request, store: Store) -> dict[str, Any]:
+    base = str(request.base_url).rstrip("/")
+    return {"app_url": base + INSTALL_PATH, "redirect_url": base + CALLBACK_PATH, "scopes": ", ".join(SCOPES),
+            "missing": missing_scopes(store.granted_scopes) if store.token_source == "shopify" else [],
+            "demo": request.app.state.runner.fixtures is not None,
+            "can_connect": bool(store.shopify_client_id and store.client_secret_encrypted)}
 
 
 def get_store(db: Session, slug: str) -> Store:
@@ -48,20 +94,21 @@ async def create_store(request: Request, user: User = Depends(current_user), db:
     slug = str(form.get("slug") or "").strip().lower()
     taken = db.scalar(select(Store.id).where(Store.slug == slug)) is not None
     inp = parse_store_form(form, existing=None, admin=is_admin(request, user), slug_taken=taken,
-                           config_dir=request.app.state.settings.config_dir)
+                           config_dir=request.app.state.settings.config_dir,
+                           domain_taken=_domain_taken(db, form, None))
     if inp.errors:
         return _form_page(request, store=None, values=values_from_submitted(inp, None), errors=inp.errors,
                           status_code=400, token_was_typed=inp.token is not None)
 
     store = Store(**inp.values, mode=MODE_APPROVE, enabled=True, created_by_id=user.id, updated_by_id=user.id)
-    if inp.token:
-        store.token_encrypted = request.app.state.crypto.encrypt(inp.token)
-        store.token_last4 = last4(inp.token)
+    _save_secrets(request, store, inp)
     db.add(store)
     db.flush()
     details = {f: inp.values[f] for f in ("name", "slug", "shop_domain", "vendor_name", "rules_template",
                                           "daily_activation_limit", "run_time", "timezone", "brand_detector")}
     details["token"] = "saved" if inp.token else "not set"
+    details["shopify_client_id"] = inp.values["shopify_client_id"]
+    details["client_secret"] = "saved" if inp.client_secret else "not set"
     audit.record(db, "store_created", user=user, store_id=store.id, details=details, request=request)
     db.commit()
     request.app.state.scheduler.sync()
@@ -87,7 +134,8 @@ def store_page(slug: str, request: Request, user: User = Depends(current_user), 
     return render(request, "store.html", store=store, runs=runs, who=who, latest=latest,
                   pending=pending_approval(db, runner, store),
                   activated_today=runner.activations_today(db, store.id, store.timezone),
-                  next_run=request.app.state.scheduler.next_runs().get(store.id))
+                  next_run=request.app.state.scheduler.next_runs().get(store.id),
+                  shopify=_shopify_panel(request, store))
 
 
 @router.get("/stores/{slug}/edit")
@@ -101,18 +149,20 @@ async def update_store(slug: str, request: Request, user: User = Depends(current
                        db: Session = Depends(get_db)):
     store = get_store(db, slug)
     form = await request.form()
-    inp = parse_store_form(form, existing=store, admin=is_admin(request, user))
+    inp = parse_store_form(form, existing=store, admin=is_admin(request, user),
+                           domain_taken=_domain_taken(db, form, store.id))
     if inp.errors:
         return _form_page(request, store=store, values=values_from_submitted(inp, store), errors=inp.errors,
                           status_code=400, token_was_typed=inp.token is not None)
 
     diff = changes(store, inp.values)
+    if "shopify_client_id" in diff and store.token_source == "shopify":
+        # a different Dev Dashboard app: the tokens of the old app are dropped; connect again
+        _disconnect(store)
+        diff["shopify_connection"] = "removed (the Shopify app changed); connect with Shopify again"
     for f, val in inp.values.items():
         setattr(store, f, val)
-    if inp.token:
-        store.token_encrypted = request.app.state.crypto.encrypt(inp.token)
-        store.token_last4 = last4(inp.token)
-        diff["token"] = "replaced"
+    diff.update(_save_secrets(request, store, inp))
     if diff:
         store.updated_by_id = user.id
         audit.record(db, "store_updated", user=user, store_id=store.id, details=diff, request=request)

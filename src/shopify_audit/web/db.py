@@ -65,7 +65,37 @@ def _add_users_blocked(conn: Connection) -> None:
         conn.execute(text("ALTER TABLE users ADD COLUMN blocked BOOLEAN NOT NULL DEFAULT FALSE"))
 
 
-MIGRATIONS: list[Callable[[Connection], None]] = [_add_users_blocked]
+def add_missing_columns(conn: Connection, table: str, names: list[str]) -> None:
+    """Add model columns that an existing table lacks (nullable, with the model's simple default as the
+    database default so existing rows get it too). Works on SQLite and Postgres."""
+    existing = {c["name"] for c in inspect(conn).get_columns(table)}
+    model = Base.metadata.tables[table]
+    for name in names:
+        if name in existing:
+            continue
+        col = model.columns[name]
+        sql = f"ALTER TABLE {table} ADD COLUMN {name} {col.type.compile(dialect=conn.dialect)}"
+        default = getattr(col.default, "arg", None)
+        if isinstance(default, bool):
+            sql += f" DEFAULT {'TRUE' if default else 'FALSE'}"
+        elif isinstance(default, (int, float)):
+            sql += f" DEFAULT {default}"
+        elif isinstance(default, str):
+            sql += " DEFAULT '" + default.replace("'", "''") + "'"
+        conn.execute(text(sql))
+
+
+def _add_shopify_connection(conn: Connection) -> None:
+    add_missing_columns(conn, "stores", [
+        "token_source", "shopify_client_id", "client_secret_encrypted", "client_secret_last4",
+        "refresh_token_encrypted", "token_expires_at", "refresh_expires_at", "granted_scopes", "connected_at",
+        "connected_by"])
+    # tokens saved before this release were pasted by hand
+    conn.execute(text("UPDATE stores SET token_source = 'manual' "
+                      "WHERE token_encrypted IS NOT NULL AND (token_source IS NULL OR token_source = '')"))
+
+
+MIGRATIONS: list[Callable[[Connection], None]] = [_add_users_blocked, _add_shopify_connection]
 
 
 def init_db(engine: Engine, migrations: list[Callable[[Connection], None]] | None = None) -> None:
