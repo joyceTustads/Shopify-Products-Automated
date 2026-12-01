@@ -5,14 +5,18 @@ Never log the database URL: a Postgres URL holds a password.
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Connection, Engine, create_engine, event, insert, select, update
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from .models import Base
+from .models import Base, SchemaVersion
+
+log = logging.getLogger(__name__)
 
 
 def normalize_database_url(url: str) -> str:
@@ -49,9 +53,28 @@ def make_engine(url: str) -> Engine:
     return engine
 
 
-def init_db(engine: Engine) -> None:
-    """Create missing tables. (No migration tool is installed; new tables are created on start.)"""
+# Changes to tables that already exist in a deployed database, in order. create_all() creates new tables
+# (with all their columns) by itself; anything else (add a column to an existing table, add an index, change
+# data) gets a function here that receives a Connection, e.g.
+#     lambda c: c.execute(text("ALTER TABLE stores ADD COLUMN notes TEXT DEFAULT ''"))
+# Append only: never edit, reorder or remove a migration that has shipped. Also add the change to models.py.
+MIGRATIONS: list[Callable[[Connection], None]] = []
+
+
+def init_db(engine: Engine, migrations: list[Callable[[Connection], None]] | None = None) -> None:
+    """Create missing tables, then run the migrations this database hasn't had yet."""
+    migrations = MIGRATIONS if migrations is None else migrations
     Base.metadata.create_all(engine)
+    with engine.begin() as conn:
+        current = conn.execute(select(SchemaVersion.version).where(SchemaVersion.id == 1)).scalar()
+        if current is None:  # a new database: create_all just built the latest schema
+            conn.execute(insert(SchemaVersion).values(id=1, version=len(migrations)))
+            return
+    for number in range(current, len(migrations)):
+        with engine.begin() as conn:  # one transaction per migration, together with its version bump
+            migrations[number](conn)
+            conn.execute(update(SchemaVersion).where(SchemaVersion.id == 1).values(version=number + 1))
+        log.info("database migration %d of %d applied", number + 1, len(migrations))
 
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:

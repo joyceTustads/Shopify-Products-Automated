@@ -17,6 +17,7 @@
       <a href="/banned-words">Banned words</a>
       <a href="/audit-log">Audit log</a>
       <a href="/settings">Settings</a>
+      {% if is_admin %}<a href="/users">People</a>{% endif %}
     </nav>
     <div class="who">
       <span class="email">{{ user.email }}</span>

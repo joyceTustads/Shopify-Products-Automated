@@ -31,8 +31,10 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     uid = request.session.get("user_id")
     user = db.get(User, uid) if isinstance(uid, int) else None
     domain = request.app.state.settings.allowed_email_domain
-    if user is None or not user.email.endswith("@" + domain):
+    if user is None or user.blocked or not user.email.endswith("@" + domain):
         request.session.pop("user_id", None)
+        if user is not None and user.blocked:
+            flash(request, "Your access to this app was removed by an admin.", "error")
         raise LoginRequired()
     request.state.user = user
     return user

@@ -71,6 +71,16 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     last_login_at: Mapped[datetime | None]
+    blocked: Mapped[bool] = mapped_column(Boolean, default=False)  # set by an admin: no sign-in, session ends
+
+
+class SchemaVersion(Base):
+    """How many of db.MIGRATIONS this database has had (one row)."""
+
+    __tablename__ = "schema_version"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    version: Mapped[int] = mapped_column(Integer)
 
 
 class Store(Base):

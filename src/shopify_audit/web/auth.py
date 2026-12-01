@@ -91,6 +91,12 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
         return RedirectResponse("/login", status_code=303)
 
     user = db.scalar(select(User).where(User.email == email))
+    if user is not None and user.blocked:
+        audit.record(db, "login_denied", email=email, details={"reason": "blocked by an admin"}, request=request)
+        db.commit()
+        request.session.pop("user_id", None)
+        flash(request, "Your access to this app was removed by an admin.", "error")
+        return RedirectResponse("/login", status_code=303)
     if user is None:
         user = User(email=email)
         db.add(user)

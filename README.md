@@ -270,6 +270,8 @@ The app won't start if a required variable is missing. It never prints secret va
   same page if you want them to match.
 - **Audit log:** shows who signed in, who changed a store, its rules or mode, who ran or approved what, and every
   automatic apply.
+- **Removing someone's access:** an admin opens **People** and clicks **Block**. Their open session ends on their next
+  click and they can't sign in again. Also remove them from Google Workspace when they leave the company.
 - **Restarts:** if the app restarts during a job, that job is marked *interrupted*. Run a new dry run; writes
   are idempotent, so re-applying never duplicates anything.
 - **Updates:** push to the deployed branch and Render redeploys. The database keeps stores, reports and the audit

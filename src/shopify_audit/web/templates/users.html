@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}People{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>People</h1></div>
+<p class="muted">Everyone who has signed in. A blocked person can't sign in again, and their open session ends on their next click.
+  Admins come from <code>ADMIN_EMAILS</code>.</p>
+<div class="tablewrap">
+<table class="table">
+  <thead><tr><th>Email</th><th>Name</th><th>Last sign-in (UTC)</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.email }}{% if u.email in admins %} <span class="badge admin">admin</span>{% endif %}</td>
+      <td>{{ u.name }}</td>
+      <td>{{ u.last_login_at|localtime }}</td>
+      <td>{% if u.blocked %}<span class="badge bad">blocked</span>{% else %}active{% endif %}</td>
+      <td class="shrink">
+        {% if u.blocked %}
+        <form method="post" action="/users/{{ u.id }}/blocked" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="blocked" value="0">
+          <button type="submit">Allow again</button>
+        </form>
+        {% elif u.id != user.id and u.email not in admins %}
+        <form method="post" action="/users/{{ u.id }}/blocked" class="inline" data-confirm="Block {{ u.email }}? They can't use the app until an admin allows them again.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="blocked" value="1">
+          <button type="submit" class="danger">Block</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
