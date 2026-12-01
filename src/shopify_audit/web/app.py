@@ -124,6 +124,9 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.state.oauth = oauth_client if oauth_client is not None else auth.google_client(settings)
     with db() as s:
         banned_words.seed_banned_words(s, settings.config_dir / "banned_words.txt")
+    log.info("sign-in: Google accounts with a verified @%s address%s", settings.allowed_email_domain,
+             " that are Google Workspace accounts (REQUIRE_GOOGLE_WORKSPACE=true)"
+             if settings.require_google_workspace else " (Google Workspace not required)")
     interrupted = runner.recover()
     scheduler.sync()
     if interrupted:

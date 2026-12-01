@@ -279,3 +279,31 @@ def test_google_client_copy_mistakes_are_caught(over, message):
         Settings.from_env(env(**over))
     for v in over.values():
         assert v not in str(e.value)
+
+
+@pytest.mark.parametrize("value,expected", [("", False), ("false", False), ("FALSE", False), ("0", False),
+                                            ("no", False), ("true", True), ("1", True), ("on", True)])
+def test_require_workspace_flag_values(value, expected):
+    assert Settings.from_env(env(REQUIRE_GOOGLE_WORKSPACE=value)).require_google_workspace is expected
+
+
+@pytest.mark.parametrize("value", ["false # default", "flase", "maybe"])
+def test_unclear_flag_value_stops_the_app(value):
+    with pytest.raises(SettingsError, match="REQUIRE_GOOGLE_WORKSPACE must be true or false"):
+        Settings.from_env(env(REQUIRE_GOOGLE_WORKSPACE=value))
+
+
+def test_env_file_ignores_comments_after_values(tmp_path, monkeypatch):
+    import os
+    for n in ("APP_T_A", "APP_T_B", "APP_T_C"):
+        monkeypatch.delenv(n, raising=False)
+    f = tmp_path / ".env"
+    f.write_text('APP_T_A=false  # turn on later\nAPP_T_B="has # inside"  # note\nAPP_T_C=abc#def\n', encoding="utf-8")
+    tokens.load_env_file(f)
+    try:
+        assert os.environ["APP_T_A"] == "false"
+        assert os.environ["APP_T_B"] == "has # inside"
+        assert os.environ["APP_T_C"] == "abc#def"   # a '#' inside a value (no space before it) is kept
+    finally:
+        for n in ("APP_T_A", "APP_T_B", "APP_T_C"):
+            os.environ.pop(n, None)

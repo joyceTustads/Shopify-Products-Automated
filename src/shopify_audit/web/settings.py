@@ -47,10 +47,17 @@ def _check_google_client(client_id: str, client_secret: str) -> None:
         raise SettingsError("GOOGLE_CLIENT_SECRET is still the placeholder from .env.example")
 
 
-def _truthy(value: str | None, default: bool) -> bool:
-    if value is None or value.strip() == "":
+def _flag(env: Mapping[str, str], name: str, default: bool) -> bool:
+    """true/false setting. Anything else stops the app, so a typo can't silently switch a check on or off."""
+    value = (env.get(name) or "").strip().lower()
+    if value == "":
         return default
-    return value.strip().lower() not in ("0", "false", "no", "off")
+    if value in ("1", "true", "yes", "on"):
+        return True
+    if value in ("0", "false", "no", "off"):
+        return False
+    raise SettingsError(f"{name} must be true or false (it is set to something else; check for a comment "
+                        "or extra text after the value in .env)")
 
 
 @dataclass(frozen=True)
@@ -96,8 +103,8 @@ class Settings:
             allowed_email_domain=domain,
             database_url=(env.get("DATABASE_URL") or "").strip() or DEFAULT_DATABASE_URL,
             admin_emails=admins,
-            session_https_only=_truthy(env.get("SESSION_HTTPS_ONLY"), True),
-            require_google_workspace=_truthy(env.get("REQUIRE_GOOGLE_WORKSPACE"), False),
+            session_https_only=_flag(env, "SESSION_HTTPS_ONLY", True),
+            require_google_workspace=_flag(env, "REQUIRE_GOOGLE_WORKSPACE", False),
             fixtures_dir=Path(fixtures) if fixtures else None,
             config_dir=Path((env.get("APP_CONFIG_DIR") or "").strip() or "config"),
         )

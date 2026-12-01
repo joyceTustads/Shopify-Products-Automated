@@ -57,7 +57,11 @@ def load_env_file(path: str | Path = ".env") -> list[str]:
             continue
         name, value = line.split("=", 1)
         name = name.strip().removeprefix("export ").strip()
-        value = value.strip().strip('"').strip("'")
+        value = value.strip()
+        if value[:1] in ('"', "'") and value.count(value[0]) >= 2:
+            value = value[1:value.index(value[0], 1)]          # "quoted value"  # comment
+        else:
+            value = re.split(r"\s+#", value, maxsplit=1)[0].strip()  # value  # comment
         if name in seen:  # names only, never values
             log.warning("%s is set more than once in %s; only the first line is used", name, p)
         elif name and value and name in os.environ:
