@@ -161,8 +161,6 @@ You need: a Google account for your @trustads.digital address that can create a 
 trustads.digital doesn't have to be on Google Workspace. Someone without a Google account for their work
 address creates one at [accounts.google.com/signup](https://accounts.google.com/signup): choose **Use my current
 email address instead**, enter the @trustads.digital address, and type the code Google sends to that mailbox.
-If the company moves to Google Workspace later, set `REQUIRE_GOOGLE_WORKSPACE=true` to allow only Workspace
-accounts.
 
 ### 1. Create the Google sign-in (OAuth) client
 
@@ -234,7 +232,6 @@ All the settings:
 | `SESSION_SECRET` | yes | signs the sign-in cookie |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | yes | the Google sign-in client |
 | `ALLOWED_EMAIL_DOMAIN` | yes | only Google accounts with a verified email address at this domain can sign in |
-| `REQUIRE_GOOGLE_WORKSPACE` | no | default `false`; `true` = only Google Workspace accounts of that domain |
 | `ADMIN_EMAILS` | no | who may switch a store to automatic or change its daily limit |
 | `DATABASE_URL` | no | default `sqlite:////data/app.db`; Postgres in production |
 | `GOOGLE_VISION_API_KEY` | no | used only when no key is saved on the Settings page |

@@ -7,6 +7,7 @@ Run it with:   uvicorn --factory shopify_audit.web.app:create_app --proxy-header
 from __future__ import annotations
 
 import logging
+import os
 from concurrent.futures import Executor
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -124,9 +125,9 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.state.oauth = oauth_client if oauth_client is not None else auth.google_client(settings)
     with db() as s:
         banned_words.seed_banned_words(s, settings.config_dir / "banned_words.txt")
-    log.info("sign-in: Google accounts with a verified @%s address%s", settings.allowed_email_domain,
-             " that are Google Workspace accounts (REQUIRE_GOOGLE_WORKSPACE=true)"
-             if settings.require_google_workspace else " (Google Workspace not required)")
+    log.info("sign-in: any Google account with a verified @%s address", settings.allowed_email_domain)
+    if os.environ.get("REQUIRE_GOOGLE_WORKSPACE"):
+        log.warning("REQUIRE_GOOGLE_WORKSPACE is no longer used and is ignored; you can delete it from .env")
     interrupted = runner.recover()
     scheduler.sync()
     if interrupted:

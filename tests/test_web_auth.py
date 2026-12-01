@@ -90,28 +90,29 @@ def test_personal_google_account_with_a_company_address_signs_in(client, google,
     assert "hd" not in google.redirect_kwargs
 
 
-@pytest.mark.parametrize("hd,allowed", [(DOMAIN, True), (None, False), ("other.com", False)])
-def test_require_google_workspace_setting(web_settings, google, tmp_path, hd, allowed):
-    import dataclasses
+def test_old_workspace_setting_is_ignored(web_settings, google, tmp_path, monkeypatch, caplog):
+    """A leftover REQUIRE_GOOGLE_WORKSPACE line in .env must not lock anyone out."""
+    import logging
     from fastapi.testclient import TestClient
     from shopify_audit.web.app import create_app
     from shopify_audit.web.db import make_engine
-    strict = dataclasses.replace(web_settings, require_google_workspace=True)
-    app = create_app(strict, engine=make_engine(f"sqlite:///{tmp_path / 's.db'}"), oauth_client=google,
-                     start_scheduler=False)
+    monkeypatch.setenv("REQUIRE_GOOGLE_WORKSPACE", "true")
+    with caplog.at_level(logging.WARNING):
+        app = create_app(web_settings, engine=make_engine(f"sqlite:///{tmp_path / 's.db'}"), oauth_client=google,
+                         start_scheduler=False)
+    assert "REQUIRE_GOOGLE_WORKSPACE is no longer used" in caplog.text
     with TestClient(app, base_url="https://testserver") as c:
-        google.userinfo = claims(EMPLOYEE, hd=hd)
-        if hd is None:
-            google.userinfo.pop("hd")
-        r = c.get("/auth/google")
-        assert (r.url.path == "/") is allowed
-        assert google.redirect_kwargs["hd"] == DOMAIN  # the chooser is pointed at the Workspace domain
+        assert login(c, google, EMPLOYEE, hd=None).url.path == "/"
 
 
-def test_setting_parsed_from_env():
-    from tests.web_support import make_settings
-    assert make_settings().require_google_workspace is False
-    assert make_settings(REQUIRE_GOOGLE_WORKSPACE="true").require_google_workspace is True
+def test_callback_code_is_not_in_the_access_log(caplog):
+    import logging
+    install_log_masking()
+    with caplog.at_level(logging.INFO, logger="uvicorn.access"):
+        logging.getLogger("uvicorn.access").info('%s - "%s %s HTTP/%s" %d', "127.0.0.1:1", "GET",
+                                                 "/auth/callback?state=abc&code=4%2F0AUn6Hsecretcode", "1.1", 303)
+    assert "secretcode" not in caplog.text and "state=abc" not in caplog.text
+    assert "/auth/callback?(hidden)" in caplog.text
 
 
 def test_google_error_is_logged_and_shown(client, google, web_db):

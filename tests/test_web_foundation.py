@@ -281,16 +281,16 @@ def test_google_client_copy_mistakes_are_caught(over, message):
         assert v not in str(e.value)
 
 
-@pytest.mark.parametrize("value,expected", [("", False), ("false", False), ("FALSE", False), ("0", False),
-                                            ("no", False), ("true", True), ("1", True), ("on", True)])
-def test_require_workspace_flag_values(value, expected):
-    assert Settings.from_env(env(REQUIRE_GOOGLE_WORKSPACE=value)).require_google_workspace is expected
+@pytest.mark.parametrize("value,expected", [("", True), ("false", False), ("0", False), ("true", True),
+                                            ("on", True)])
+def test_true_false_setting_values(value, expected):
+    assert Settings.from_env(env(SESSION_HTTPS_ONLY=value)).session_https_only is expected
 
 
-@pytest.mark.parametrize("value", ["false # default", "flase", "maybe"])
-def test_unclear_flag_value_stops_the_app(value):
-    with pytest.raises(SettingsError, match="REQUIRE_GOOGLE_WORKSPACE must be true or false"):
-        Settings.from_env(env(REQUIRE_GOOGLE_WORKSPACE=value))
+@pytest.mark.parametrize("value", ["false # local", "flase", "maybe"])
+def test_unclear_true_false_value_stops_the_app(value):
+    with pytest.raises(SettingsError, match="SESSION_HTTPS_ONLY must be true or false"):
+        Settings.from_env(env(SESSION_HTTPS_ONLY=value))
 
 
 def test_env_file_ignores_comments_after_values(tmp_path, monkeypatch):
