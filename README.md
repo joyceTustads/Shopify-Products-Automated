@@ -79,6 +79,9 @@ The JSON file can't contain the `//` comments; they're only here to explain each
 
 ## Create a per-store token
 
+This section is for the command line. The web app connects stores with **Connect with Shopify** instead (see
+[Deploy for the team](#deploy-for-the-team), step 5).
+
 Create one token per store. Use a custom app in the Shopify admin:
 
 1. In the Shopify admin, go to **Settings → Apps and sales channels → Develop apps**. If you're asked, allow custom app development. If Shopify sends you to the Dev Dashboard instead, create the app there.
@@ -139,7 +142,7 @@ sign in with their **@trustads.digital** Google account. Everything they do is i
 
 What the team can do in the app:
 
-- **Add, edit or disable a store.** Fields: name, slug, `*.myshopify.com` domain, Admin API token, vendor name,
+- **Add, edit or disable a store.** Fields: name, slug, `*.myshopify.com` domain, Shopify connection (Connect with Shopify), vendor name,
   rules (start from a file in `config/rules/`, then edit them), banned-word languages, image-quality thresholds,
   brand detector, daily activation limit, daily run time and time zone.
 - **Read reports.** Each store's reports show the summary first. Filter the products by *would activate*,
@@ -217,7 +220,9 @@ either key. Re-save each store token so it's encrypted with the new key, then re
 4. Click **Apply** and wait for the deploy to finish. Open `https://<your service>.onrender.com/healthz`. It should
    say `ok`.
 5. If your service URL isn't `listing-audit.onrender.com`, update the redirect URI in Google (step 1.3) to match.
-6. Keep the service at **one instance**. The daily scheduler runs inside the app. Even with two instances, a store
+6. Note the service's **outgoing IP addresses** (**Connect → Outbound**). Each store's Shopify app needs them
+   in its IP allowlist (see step 5).
+7. Keep the service at **one instance**. The daily scheduler runs inside the app. Even with two instances, a store
    never runs two jobs at once (the second is recorded as *skipped_busy*), but the extra instance would only cause
    those skips.
 
@@ -248,27 +253,58 @@ The app won't start if a required variable is missing. It never prints secret va
 3. Anyone else signing in needs a Google account with a verified @trustads.digital address (see *Who can sign in*
    above). Other accounts are refused, and the refusal is logged with the reason.
 
-### 5. Add a store
+### 5. Connect a store
 
-1. Create the store's Admin API token as described in [Create a per-store token](#create-a-per-store-token).
-2. In the app, open **Stores → Add store** and fill in the form:
-   - **Vendor name:** exactly the vendor your products must have.
+Client stores belong to your clients' Shopify organizations, and Shopify only lets an app into such a store through
+an approval. So each store gets its own small app in your Dev Dashboard, and the web app connects to the store
+through it. You do this once per store. Shopify's tokens then renew automatically.
+
+1. **Add the store in the web app:** **Stores → Add store**. Fill in:
+   - **Shop domain:** the store's `*.myshopify.com` domain, as in your Dev Dashboard's **Stores → Collaborations**.
+   - **Vendor name:** exactly the vendor its products must have.
    - **Rules:** pick a rules file to start from. You can edit the rules afterwards under **Rules**.
-   - **Admin API token:** paste the `shpat_...` token. After saving, the app only ever shows "saved, ends in …".
    - **Brand detector:** `google_vision` needs the Vision key on the **Settings** page. `stub` sends every image
      to review.
    - **Daily dry run** time and **time zone.** The daily limit counts per day in this time zone.
-3. Save. New stores always start in **approve** mode.
-4. Click **Run dry run now**. When it finishes, read the report. Use the filters to check what's *blocked* and
+
+   Leave the Shopify app fields empty for now and save. New stores always start in **approve** mode.
+2. **Open the store page.** The **Shopify connection** panel shows a setup checklist with this app's exact
+   **App URL**, **Allowed redirection URL** and **scopes**. Copy them from there.
+3. **Create the store's app** in the [Shopify Dev Dashboard](https://dev.shopify.com/dashboard):
+   - **Create app**, for example "Listing audit – Nordic Wear".
+   - In the app's version settings: set the **App URL** and the **Allowed redirection URL** from the checklist,
+     turn **Embed app in Shopify admin** off, and add the **scopes** from the checklist. Release the version.
+   - **Settings → IP allowlist → Manage:** add the web app's outgoing IP addresses and turn on **Enforce IP
+     allowlist**. On Render, find them under the service's **Connect → Outbound** tab. For a test on your
+     computer, add your public IP address. Since November 20, 2026, Shopify requires this for apps installed on
+     stores outside your organization, and refuses API calls from other addresses.
+   - **Distribution → Custom distribution:** enter the store's domain and click **Generate link**. The link works
+     for 7 days.
+   - Copy the app's **Client ID** and **Client secret** from its **Settings** page.
+4. **Back in the web app:** open the store's **Edit** page and paste the **Client ID** and **Client secret**.
+   After saving, the app only ever shows "ends in …" for the secret.
+5. **Install and approve:** open the install link from step 3. Either the store owner or a collaborator with the
+   **Manage and install apps and channels** permission can do this. Approve the app. Shopify sends you back to the
+   web app, which shows **connected**. The approver doesn't need an account in the web app.
+
+   If the app is already installed on the store, click **Connect with Shopify** on the store page instead.
+6. Click **Run dry run now**. When it finishes, read the report. Use the filters to check what's *blocked* and
    *flagged*.
-5. If it looks right, click **Approve and apply** and type the store slug to confirm. Here's what the app then
+7. If it looks right, click **Approve and apply** and type the store slug to confirm. Here's what the app then
    does:
    - **Which products:** only *would-activate* products from that report, at most the daily limit.
    - **Re-check:** each product is checked again on fresh data right before writing.
    - **Writes:** each write is skipped if it's already done, and a failed write is never retried blindly.
-6. **Automatic mode:** an admin can open **Mode**, read the warning and type the slug. From then on, the daily dry
+8. **Automatic mode:** an admin can open **Mode**, read the warning and type the slug. From then on, the daily dry
    run is followed straight away by an apply, still never past the daily limit. Anyone can switch a store back to
    approve.
+
+**Tokens and renewal.** Shopify's tokens for apps created since December 1, 2026 last one hour. The web app renews
+them by itself, also during a long run. The renewal key expires after 90 days without use. Daily runs keep it fresh,
+but if a store is disabled for longer, the store page asks you to **Connect with Shopify** again.
+
+**A store that already has a token** from an older custom app: on its **Edit** page, open **Advanced: paste an
+existing Admin API access token instead**.
 
 ### Day to day
 
