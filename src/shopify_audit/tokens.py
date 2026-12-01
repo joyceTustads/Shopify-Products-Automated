@@ -15,6 +15,7 @@ _TOKEN_PATTERNS = [
 ]
 
 _known: set[str] = set()
+log = logging.getLogger(__name__)
 
 
 class MissingSecretError(RuntimeError):
@@ -49,6 +50,7 @@ def load_env_file(path: str | Path = ".env") -> list[str]:
     if not p.is_file():
         return []
     loaded = []
+    seen: set[str] = set()
     for raw in p.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
@@ -56,6 +58,11 @@ def load_env_file(path: str | Path = ".env") -> list[str]:
         name, value = line.split("=", 1)
         name = name.strip().removeprefix("export ").strip()
         value = value.strip().strip('"').strip("'")
+        if name in seen:  # names only, never values
+            log.warning("%s is set more than once in %s; only the first line is used", name, p)
+        elif name and value and name in os.environ:
+            log.warning("%s is already set in this terminal's environment; the value in %s is not used", name, p)
+        seen.add(name)
         if name and value and name not in os.environ:
             os.environ[name] = value
             loaded.append(name)

@@ -20,16 +20,34 @@ class CryptoError(RuntimeError):
     pass
 
 
+GENERATE_HINT = 'python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"'
+
+
+def _why_invalid(key: str) -> str:
+    """Why a key is not a Fernet key, without ever including the key itself."""
+    if "replace" in key.lower() or key.lower() in ("changeme", "change_me", "xxx", "todo"):
+        return "it is still the placeholder from .env.example"
+    if key.startswith(("<", '"', "'")) or key.endswith((">", '"', "'")):
+        return "remove the < > or quotes around the value"
+    if len(key) != 44:
+        return f"it has {len(key)} characters; a key has exactly 44 and ends with '='"
+    return "it is not a key made by Fernet.generate_key()"
+
+
 class Crypto:
     def __init__(self, keys: str):
         parts = [k.strip() for k in (keys or "").split(",") if k.strip()]
         if not parts:
             raise CryptoError("APP_ENCRYPTION_KEY is empty")
-        try:
-            fernets = [Fernet(k.encode()) for k in parts]
-        except (ValueError, TypeError):
-            # never include the key in the message
-            raise CryptoError("APP_ENCRYPTION_KEY is not a valid Fernet key (see README for how to generate one)") from None
+        fernets = []
+        for n, k in enumerate(parts, 1):
+            try:
+                fernets.append(Fernet(k.encode()))
+            except (ValueError, TypeError):
+                # never include the key in the message
+                which = f" (key {n} of {len(parts)})" if len(parts) > 1 else ""
+                raise CryptoError(f"APP_ENCRYPTION_KEY is not a valid Fernet key{which}: {_why_invalid(k)}. "
+                                  f"Generate one with: {GENERATE_HINT}") from None
         self._f = MultiFernet(fernets)
 
     def encrypt(self, plaintext: str) -> str:

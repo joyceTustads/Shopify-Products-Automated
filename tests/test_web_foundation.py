@@ -230,3 +230,38 @@ def test_in_memory_database_is_shared_between_sessions():
         s.commit()
     with factory() as s:
         assert s.scalar(select(User)).email == "a@trustads.digital"
+
+
+@pytest.mark.parametrize("value,reason", [
+    ("replace_me", "still the placeholder"),
+    ("<" + "A" * 42 + ">", "remove the < >"),
+    ("too-short-value-1234567890", "has 26 characters"),
+    ("x" * 64, "has 64 characters"),
+])
+def test_bad_key_message_says_why_without_the_key(value, reason):
+    with pytest.raises(CryptoError) as e:
+        Crypto(value)
+    assert reason in str(e.value) and "Fernet.generate_key()" in str(e.value)
+    assert value not in str(e.value)
+
+
+def test_bad_second_key_is_named():
+    with pytest.raises(CryptoError, match=r"key 2 of 2"):
+        Crypto(Fernet.generate_key().decode() + ",replace_me")
+
+
+def test_env_file_duplicates_are_reported_by_name_only(tmp_path, monkeypatch, caplog):
+    monkeypatch.delenv("APP_TEST_KEY_X", raising=False)
+    monkeypatch.setenv("APP_TEST_SHELL_Y", "from-shell")
+    f = tmp_path / ".env"
+    f.write_text("APP_TEST_KEY_X=first-secret-value\nAPP_TEST_KEY_X=second-secret-value\n"
+                 "APP_TEST_SHELL_Y=file-secret-value\n", encoding="utf-8")
+    with caplog.at_level(logging.WARNING):
+        loaded = tokens.load_env_file(f)
+    assert loaded == ["APP_TEST_KEY_X"]
+    import os
+    assert os.environ["APP_TEST_KEY_X"] == "first-secret-value"
+    monkeypatch.delenv("APP_TEST_KEY_X")
+    assert "APP_TEST_KEY_X is set more than once" in caplog.text
+    assert "APP_TEST_SHELL_Y is already set in this terminal" in caplog.text
+    assert "secret-value" not in caplog.text
