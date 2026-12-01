@@ -3,6 +3,7 @@ into the same BannedWordMatcher the CLI uses."""
 
 from __future__ import annotations
 
+import logging
 import re
 from pathlib import Path
 
@@ -21,6 +22,8 @@ LANG_RE = re.compile(r"^[A-Z]{2,3}$")
 SEEDED_ACTION = "banned_words_seeded"
 MAX_IMPORT_LINES = 2000
 
+log = logging.getLogger(__name__)
+
 router = APIRouter()
 
 
@@ -33,7 +36,11 @@ def seed_banned_words(db: Session, path: Path) -> int:
         return 0
     if db.scalar(select(func.count(BannedWord.id))):
         return 0
-    terms = BannedWordMatcher.from_file(path).terms if path.is_file() else []
+    if not path.is_file():
+        # don't mark the list as seeded: a wrong APP_CONFIG_DIR must not leave audits with no banned words forever
+        log.warning("banned-words seed file %s not found; the list stays empty until the file is there", path)
+        return 0
+    terms = BannedWordMatcher.from_file(path).terms
     seen: set[tuple[str, str]] = set()
     for t in terms:
         key = (t.language.upper(), t.term.casefold())

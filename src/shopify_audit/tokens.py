@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import numbers
 import os
 import re
 from pathlib import Path
@@ -76,7 +77,8 @@ def _masked(secret: str) -> str:
     return secret[:4] + "****" if len(secret) > 8 else "****"
 
 
-_NUMERIC = (int, float, bool, type(None))
+# numbers.Number also covers Decimal and numpy scalars, which "%d" / "%.2f" accept but a string would break
+_NUMERIC = (numbers.Number, type(None))
 
 
 def _mask_arg(a: object) -> object:

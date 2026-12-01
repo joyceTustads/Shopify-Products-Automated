@@ -78,9 +78,13 @@ async def approve(run_id: int, request: Request, user: User = Depends(current_us
         raise HTTPException(409, "This report was already approved and applied.")
     try:
         apply_id = runner.start(store.id, KIND_APPLY, TRIGGER_MANUAL, user_id=user.id, source_run_id=run.id)
-    except (StoreBusy, StoreNotReady) as e:
+    except BaseException as e:
+        # the apply never started: release the approval so the report can be approved again
+        db.rollback()
         db.execute(update(Run).where(Run.id == run.id).values(approved_by_id=None, approved_at=None))
         db.commit()
+        if not isinstance(e, (StoreBusy, StoreNotReady)):
+            raise
         flash(request, f"{e} Nothing was changed.", "error")
         return RedirectResponse(f"/runs/{run.id}", status_code=303)
     audit.record(db, "apply_approved", user=user, store_id=store.id, run_id=apply_id,

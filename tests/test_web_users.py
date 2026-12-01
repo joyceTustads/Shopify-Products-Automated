@@ -97,3 +97,16 @@ def test_a_failed_migration_leaves_the_version_unchanged(tmp_path):
         init_db(engine, migrations=[broken])
     with engine.connect() as c:
         assert c.execute(select(SchemaVersion.version)).scalar() == 0
+
+
+def test_database_from_before_schema_version_gets_the_blocked_column(tmp_path):
+    engine = make_engine(f"sqlite:///{tmp_path / 'pre.db'}")
+    with engine.begin() as c:  # the users table as the first deployed release made it
+        c.execute(text("CREATE TABLE users (id INTEGER PRIMARY KEY, email VARCHAR(320) UNIQUE NOT NULL, "
+                       "name VARCHAR(200) NOT NULL, created_at DATETIME NOT NULL, last_login_at DATETIME)"))
+        c.execute(text("INSERT INTO users (email, name, created_at) VALUES ('a@x.y', '', '2026-11-30 00:00:00')"))
+    init_db(engine)
+    assert "blocked" in {col["name"] for col in inspect(engine).get_columns("users")}
+    with engine.connect() as c:
+        assert c.execute(select(User.blocked)).scalar() is False
+    init_db(engine)  # restart: nothing runs again

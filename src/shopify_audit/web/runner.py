@@ -32,7 +32,7 @@ from ..shopify.gateway import FakeGateway, ShopifyGateway, StoreGateway
 from ..tokens import mask, remember
 from . import audit
 from .banned_words import matcher_from_db
-from .crypto import Crypto
+from .crypto import Crypto, CryptoError
 from .models import (KIND_APPLY, KIND_DRY_RUN, MODE_AUTOMATIC, STATUS_FAILED, STATUS_INTERRUPTED, STATUS_QUEUED,
                      STATUS_RUNNING, STATUS_SKIPPED_BUSY, STATUS_SUCCEEDED, TRIGGER_AUTO, TRIGGER_SCHEDULE,
                      Activation, Run, Secret, Store, utcnow)
@@ -137,7 +137,13 @@ class JobRunner:
         if wait:
             self.execute(run_id)
         else:
-            self.executor.submit(self.execute, run_id)
+            try:
+                self.executor.submit(self.execute, run_id)
+            except BaseException:
+                # never leave the store locked by a job that will not run
+                self._finish(run_id, STATUS_FAILED, error="the job could not be started")
+                self._unlock(store_id, run_id)
+                raise
         return run_id
 
     def run_daily(self, store_id: int) -> list[int]:
@@ -262,7 +268,10 @@ class JobRunner:
     def vision_key(self, s: Session) -> str:
         secret = s.scalar(select(Secret).where(Secret.name == VISION_SECRET))
         if secret is not None:
-            return self.crypto.decrypt(secret.value_encrypted)
+            try:
+                return self.crypto.decrypt(secret.value_encrypted)
+            except CryptoError as e:
+                raise StoreNotReady(f"The saved Google Vision API key can't be used: {e}") from None
         key = os.environ.get(VISION_ENV, "").strip()
         if key:
             remember(key)

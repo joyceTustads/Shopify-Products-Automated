@@ -7,6 +7,7 @@ saved here is exactly as valid as one in stores.json.
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -85,6 +86,9 @@ def _number(form: Any, name: str, label: str, errors: list[str], cast: type = fl
     try:
         value = cast(raw)
     except ValueError:
+        errors.append(f"{label}: enter a number")
+        return None
+    if not math.isfinite(value):  # nan passes every range check and breaks every threshold comparison
         errors.append(f"{label}: enter a number")
         return None
     if (lo is not None and value < lo) or (hi is not None and value > hi):
@@ -224,8 +228,12 @@ def changes(store: Store, new: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 # ------------------------------------------------------------------------------------------- the rules
 
-def _rows(form: Any, prefix: str, fields: list[str]) -> list[dict[str, str]]:
-    count = int(_text(form, f"{prefix}_count") or 0)
+def _rows(form: Any, prefix: str, fields: list[str], errors: list[str]) -> list[dict[str, str]]:
+    raw = _text(form, f"{prefix}_count")
+    if raw and not raw.isdigit():
+        errors.append("The form was damaged; reload the page and try again")
+        return []
+    count = int(raw or 0)
     rows = []
     for i in range(min(count, 500)):
         rows.append({f: _text(form, f"{prefix}_{f}_{i}") for f in fields} | {"_i": str(i)})
@@ -240,7 +248,7 @@ def parse_rules_form(form: Any) -> tuple[dict[str, Any], list[str]]:
     rules["body_keys"] = [line.strip() for line in _text(form, "body_keys").splitlines() if line.strip()]
 
     product_types: dict[str, Any] = {}
-    for row in _rows(form, "pt", ["name", "options", "kind", "collection", "clothing"]):
+    for row in _rows(form, "pt", ["name", "options", "kind", "collection", "clothing"], errors):
         name = row["name"]
         if not name:
             continue  # an empty row, or a type that was cleared to delete it
@@ -260,7 +268,7 @@ def parse_rules_form(form: Any) -> tuple[dict[str, Any], list[str]]:
     rules["product_types"] = product_types
 
     genders: dict[str, list[str]] = {}
-    for row in _rows(form, "g", ["name", "words"]):
+    for row in _rows(form, "g", ["name", "words"], errors):
         if not row["name"]:
             continue
         words = _list(row["words"])

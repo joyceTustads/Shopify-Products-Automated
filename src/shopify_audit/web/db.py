@@ -9,7 +9,7 @@ import logging
 from collections.abc import Callable
 from pathlib import Path
 
-from sqlalchemy import Connection, Engine, create_engine, event, insert, select, update
+from sqlalchemy import Connection, Engine, create_engine, event, insert, inspect, select, text, update
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -58,18 +58,28 @@ def make_engine(url: str) -> Engine:
 # data) gets a function here that receives a Connection, e.g.
 #     lambda c: c.execute(text("ALTER TABLE stores ADD COLUMN notes TEXT DEFAULT ''"))
 # Append only: never edit, reorder or remove a migration that has shipped. Also add the change to models.py.
-MIGRATIONS: list[Callable[[Connection], None]] = []
+def _add_users_blocked(conn: Connection) -> None:
+    # users existed before `blocked` (and before schema_version); a database made by the first release
+    # with schema_version already has the column
+    if "blocked" not in {c["name"] for c in inspect(conn).get_columns("users")}:
+        conn.execute(text("ALTER TABLE users ADD COLUMN blocked BOOLEAN NOT NULL DEFAULT FALSE"))
+
+
+MIGRATIONS: list[Callable[[Connection], None]] = [_add_users_blocked]
 
 
 def init_db(engine: Engine, migrations: list[Callable[[Connection], None]] | None = None) -> None:
     """Create missing tables, then run the migrations this database hasn't had yet."""
     migrations = MIGRATIONS if migrations is None else migrations
+    # a database deployed before schema_version existed has tables but no version row: it starts at 0
+    existed = inspect(engine).has_table("users")
     Base.metadata.create_all(engine)
     with engine.begin() as conn:
         current = conn.execute(select(SchemaVersion.version).where(SchemaVersion.id == 1)).scalar()
-        if current is None:  # a new database: create_all just built the latest schema
-            conn.execute(insert(SchemaVersion).values(id=1, version=len(migrations)))
-            return
+        if current is None:
+            # a new database: create_all just built the latest schema
+            current = 0 if existed else len(migrations)
+            conn.execute(insert(SchemaVersion).values(id=1, version=current))
     for number in range(current, len(migrations)):
         with engine.begin() as conn:  # one transaction per migration, together with its version bump
             migrations[number](conn)
