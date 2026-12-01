@@ -48,7 +48,8 @@ class FakeShopifyTokens:
 @pytest.fixture
 def shopify(web_app):
     fake = FakeShopifyTokens()
-    web_app.state.shopify_oauth = ShopifyOAuth(httpx.Client(transport=httpx.MockTransport(fake)))
+    oauth = ShopifyOAuth(httpx.Client(transport=httpx.MockTransport(fake)))
+    web_app.state.shopify_oauth = web_app.state.runner.shopify_oauth = oauth
     web_app.state.runner.fixtures = None          # real-store mode (the token endpoint is still fake)
     return fake
 

@@ -281,7 +281,7 @@ def test_failed_job_is_recorded_masked_and_unlocked(web_app, web_db, fixture_sto
 def test_real_mode_needs_a_token(web_app, web_db):
     sid = add_store(web_db)
     runner = JobRunner(web_app.state.db, web_app.state.crypto, executor=web_app.state.runner.executor)
-    with pytest.raises(StoreNotReady, match="no Admin API token"):
+    with pytest.raises(StoreNotReady, match="isn't connected with Shopify"):
         runner.start(sid, "dry_run", "manual")
 
 

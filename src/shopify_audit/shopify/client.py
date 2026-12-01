@@ -40,7 +40,7 @@ class ShopifyGraphQLClient:
     def __init__(
         self,
         shop_domain: str,
-        token: str,
+        token: str | Callable[[], str],
         api_version: str,
         *,
         transport: httpx.BaseTransport | None = None,
@@ -50,17 +50,21 @@ class ShopifyGraphQLClient:
         timeout: float = 30.0,
     ):
         self.endpoint = f"https://{shop_domain}/admin/api/{api_version}/graphql.json"
-        self._http = httpx.Client(
-            transport=transport,
-            timeout=timeout,
-            headers={"X-Shopify-Access-Token": token, "Content-Type": "application/json"},
-        )
+        # a fixed token (CLI), or a function giving the current one (web app: expiring tokens are renewed)
+        self._token_provider = token if callable(token) else None
+        headers = {"Content-Type": "application/json"}
+        if not callable(token):
+            headers["X-Shopify-Access-Token"] = token
+        self._http = httpx.Client(transport=transport, timeout=timeout, headers=headers)
         self.max_read_attempts = max_read_attempts
         self.base_delay = base_delay
         self._sleep = sleep
 
     def close(self) -> None:
         self._http.close()
+
+    def _auth(self) -> dict[str, str]:
+        return {"X-Shopify-Access-Token": self._token_provider()} if self._token_provider else {}
 
     # -- public -----------------------------------------------------------------------------
 
@@ -69,7 +73,8 @@ class ShopifyGraphQLClient:
         last: str = ""
         for attempt in range(1, self.max_read_attempts + 1):
             try:
-                resp = self._http.post(self.endpoint, json={"query": query, "variables": variables or {}})
+                resp = self._http.post(self.endpoint, json={"query": query, "variables": variables or {}},
+                                       headers=self._auth())
             except httpx.TransportError as e:
                 last = f"network error: {type(e).__name__}"
             else:
@@ -102,7 +107,11 @@ class ShopifyGraphQLClient:
     def write(self, mutation: str, variables: dict[str, Any], result_key: str) -> dict[str, Any]:
         """Send a mutation exactly once. Raises WriteError on any failure or userErrors."""
         try:
-            resp = self._http.post(self.endpoint, json={"query": mutation, "variables": variables})
+            auth = self._auth()
+        except Exception as e:  # noqa: BLE001 - no token: the write is not sent at all
+            raise WriteError(f"write not sent: no access token ({mask(e)})") from None
+        try:
+            resp = self._http.post(self.endpoint, json={"query": mutation, "variables": variables}, headers=auth)
         except httpx.TransportError as e:
             raise WriteError(f"write outcome unknown (network error: {type(e).__name__}); re-read before retrying") from None
         if resp.status_code >= 400:

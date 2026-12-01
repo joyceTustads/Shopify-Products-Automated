@@ -36,6 +36,8 @@ from .crypto import Crypto, CryptoError
 from .models import (KIND_APPLY, KIND_DRY_RUN, MODE_AUTOMATIC, STATUS_FAILED, STATUS_INTERRUPTED, STATUS_QUEUED,
                      STATUS_RUNNING, STATUS_SKIPPED_BUSY, STATUS_SUCCEEDED, TRIGGER_AUTO, TRIGGER_SCHEDULE,
                      Activation, Run, Secret, Store, utcnow)
+from .shopify_oauth import ShopifyOAuth
+from .store_tokens import StoreTokens, connection_problem
 from .stores import store_config
 
 log = logging.getLogger(__name__)
@@ -63,7 +65,8 @@ class StoreNotReady(Exception):
 # ------------------------------------------------------------------------------------ store connections
 
 def shopify_gateway(store: Store, token: Callable[[], str]) -> StoreGateway:
-    return ShopifyGateway(ShopifyGraphQLClient(store.shop_domain, token(), store.api_version))
+    # the client asks `token` before every call, so an expiring token is renewed even mid-run
+    return ShopifyGateway(ShopifyGraphQLClient(store.shop_domain, token, store.api_version))
 
 
 def real_detector(store: Store, cfg: StoreConfig, vision_key: Callable[[], str]) -> BrandDetector:
@@ -110,9 +113,10 @@ class InlineExecutor(Executor):
 class JobRunner:
     def __init__(self, db: sessionmaker[Session], crypto: Crypto, *, fixtures: FixtureStores | None = None,
                  gateway_factory: GatewayFactory | None = None, detector_factory: DetectorFactory | None = None,
-                 executor: Executor | None = None):
+                 executor: Executor | None = None, shopify_oauth: ShopifyOAuth | None = None):
         self.db = db
         self.crypto = crypto
+        self.shopify_oauth = shopify_oauth or ShopifyOAuth()
         self.fixtures = fixtures
         self.gateway_factory = gateway_factory or (fixtures.gateway if fixtures else shopify_gateway)
         self.detector_factory = detector_factory or (fixtures.detector if fixtures else real_detector)
@@ -124,8 +128,10 @@ class JobRunner:
     def check_ready(self, store: Store) -> None:
         if not store.enabled:
             raise StoreNotReady(f"Store '{store.name}' is disabled.")
-        if self.fixtures is None and not store.token_encrypted:
-            raise StoreNotReady(f"Store '{store.name}' has no Admin API token. Add it under Edit.")
+        if self.fixtures is None:
+            problem = connection_problem(store, self.clock())
+            if problem:
+                raise StoreNotReady(problem)
 
     def start(self, store_id: int, kind: str, trigger: str, *, user_id: int | None = None,
               source_run_id: int | None = None, wait: bool = False, record_busy: bool = False) -> int:
@@ -283,11 +289,7 @@ class JobRunner:
         cfg = store_config(store)
         matcher = matcher_from_db(s, store.banned_word_languages)
 
-        def token() -> str:
-            if not store.token_encrypted:
-                raise StoreNotReady(f"Store '{store.name}' has no Admin API token.")
-            return self.crypto.decrypt(store.token_encrypted)
-
+        token = StoreTokens(self.db, self.crypto, self.shopify_oauth, store.id, clock=self.clock)
         gateway = self.gateway_factory(store, token)
         detector = self.detector_factory(store, cfg, lambda: self.vision_key(s))
         return AuditContext(store=cfg, gateway=gateway, matcher=matcher, brand_detector=detector)

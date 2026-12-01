@@ -103,7 +103,8 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
         fixtures = FixtureStores(settings.fixtures_dir)
         log.warning("APP_FIXTURES_DIR is set: every store uses the in-memory fixture store; nothing reaches Shopify")
     runner = JobRunner(db, crypto, fixtures=fixtures, gateway_factory=gateway_factory,
-                       detector_factory=detector_factory, executor=executor)
+                       detector_factory=detector_factory, executor=executor,
+                       shopify_oauth=shopify_oauth.ShopifyOAuth(shopify_http))
 
     scheduler = DailyScheduler(runner, db)
 
@@ -122,7 +123,7 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.state.db = db
     app.state.crypto = crypto
     app.state.runner = runner
-    app.state.shopify_oauth = shopify_oauth.ShopifyOAuth(shopify_http)
+    app.state.shopify_oauth = runner.shopify_oauth  # one client for connecting and renewing
     app.state.scheduler = scheduler
     app.state.oauth = oauth_client if oauth_client is not None else auth.google_client(settings)
     with db() as s:

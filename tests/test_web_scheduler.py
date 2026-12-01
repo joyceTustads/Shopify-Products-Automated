@@ -203,7 +203,7 @@ def test_scheduled_run_without_a_token_is_recorded_as_failed(web_db, web_app):
     runner = JobRunner(web_app.state.db, web_app.state.crypto, executor=web_app.state.runner.executor)
     DailyScheduler(runner, web_app.state.db).run_store(sid)
     (run,) = runs(web_db)
-    assert run.status == "failed" and "no Admin API token" in run.error
+    assert run.status == "failed" and "isn't connected with Shopify" in run.error
     assert "scheduled_run_failed" in actions(web_db)
 
 
