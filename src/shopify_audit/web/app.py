@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+import httpx
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -22,7 +23,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import approve, audit_pages, auth, banned_words, pages, report_pages, settings_pages, store_pages, user_pages
+from . import approve, audit_pages, auth, banned_words, pages, report_pages, settings_pages, shopify_oauth, store_pages, user_pages
 from .crypto import Crypto
 from .db import init_db, make_engine, make_session_factory
 from .deps import LoginRequired, csrf_protect
@@ -88,7 +89,7 @@ def _register_error_handlers(app: FastAPI) -> None:
 def create_app(settings: Settings | None = None, *, engine: Engine | None = None, oauth_client: Any = None,
                fixtures: FixtureStores | None = None, gateway_factory: GatewayFactory | None = None,
                detector_factory: DetectorFactory | None = None, executor: Executor | None = None,
-               start_scheduler: bool = True) -> FastAPI:
+               start_scheduler: bool = True, shopify_http: httpx.Client | None = None) -> FastAPI:
     """Build the app. Tests pass fakes for Google sign-in, the store gateway and the job executor, and
     start_scheduler=False (they fire the daily job themselves)."""
     install_log_masking()
@@ -121,6 +122,7 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.state.db = db
     app.state.crypto = crypto
     app.state.runner = runner
+    app.state.shopify_oauth = shopify_oauth.ShopifyOAuth(shopify_http)
     app.state.scheduler = scheduler
     app.state.oauth = oauth_client if oauth_client is not None else auth.google_client(settings)
     with db() as s:
@@ -139,7 +141,7 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.session_https_only)
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-    for module in (auth, pages, store_pages, banned_words, report_pages, approve, settings_pages, audit_pages, user_pages):
+    for module in (auth, pages, store_pages, banned_words, report_pages, approve, settings_pages, audit_pages, user_pages, shopify_oauth):
         app.include_router(module.router)
     _register_error_handlers(app)
     return app

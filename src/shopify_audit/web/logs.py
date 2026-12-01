@@ -7,11 +7,15 @@ import logging
 from ..tokens import mask, mask_record
 
 
+# sign-in and Shopify redirects carry one-time codes and signatures
+_HIDDEN_QUERY = ("/auth/callback?", "/shopify/callback?", "/shopify/install?")
+
+
 def hide_callback_query(record: logging.LogRecord) -> None:
     """Uvicorn's access log prints the full URL. Google's callback carries a one-time sign-in code and state:
     keep the path, drop the query."""
     if record.name == "uvicorn.access" and isinstance(record.args, tuple):
-        record.args = tuple(a.split("?", 1)[0] + "?(hidden)" if isinstance(a, str) and a.startswith("/auth/callback?")
+        record.args = tuple(a.split("?", 1)[0] + "?(hidden)" if isinstance(a, str) and a.startswith(_HIDDEN_QUERY)
                             else a for a in record.args)
 
 
