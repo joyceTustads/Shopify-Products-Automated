@@ -1,5 +1,7 @@
-"""Google sign-in. Only verified accounts of ALLOWED_EMAIL_DOMAIN (checked on both the email and
-Google's 'hd' Workspace claim) get a session. Every sign-in, denial and sign-out is audit-logged."""
+"""Google sign-in. Only Google accounts whose email address is at ALLOWED_EMAIL_DOMAIN and verified by Google
+get a session. If Google reports a Workspace domain ('hd' claim) it must be the same domain; with
+REQUIRE_GOOGLE_WORKSPACE=true the account must be a Workspace account of that domain. Every sign-in, denial and
+sign-out is audit-logged."""
 
 from __future__ import annotations
 
@@ -36,7 +38,7 @@ def google_client(settings: Settings) -> Any:
     return oauth.create_client("google")
 
 
-def identity_problem(info: dict[str, Any], domain: str) -> str | None:
+def identity_problem(info: dict[str, Any], domain: str, require_workspace: bool = False) -> str | None:
     """None if this Google identity may sign in, otherwise the reason (for the audit log)."""
     email = str(info.get("email") or "").strip().lower()
     if not email:
@@ -46,8 +48,11 @@ def identity_problem(info: dict[str, Any], domain: str) -> str | None:
     local, at, email_domain = email.rpartition("@")
     if not at or not local or email_domain != domain:
         return f"email is not an @{domain} address"
-    if str(info.get("hd") or "").strip().lower() != domain:
-        return f"not a Google Workspace account of {domain} (hd claim is '{info.get('hd') or ''}')"
+    hd = str(info.get("hd") or "").strip().lower()
+    if hd and hd != domain:
+        return f"Google account belongs to the Workspace of another domain (hd claim is '{hd}')"
+    if require_workspace and hd != domain:
+        return f"not a Google Workspace account of {domain} (REQUIRE_GOOGLE_WORKSPACE is on; hd claim is '{hd}')"
     return None
 
 
@@ -62,9 +67,11 @@ def login_page(request: Request):
 async def auth_google(request: Request):
     settings: Settings = request.app.state.settings
     redirect_uri = str(request.url_for("auth_callback"))
-    # hd only pre-selects the right account in Google's chooser; the real check is in the callback
-    return await request.app.state.oauth.authorize_redirect(request, redirect_uri, hd=settings.allowed_email_domain,
-                                                           prompt="select_account")
+    extra = {"prompt": "select_account"}
+    if settings.require_google_workspace:
+        # hd only pre-selects the right account in Google's chooser; the real check is in the callback
+        extra["hd"] = settings.allowed_email_domain
+    return await request.app.state.oauth.authorize_redirect(request, redirect_uri, **extra)
 
 
 @router.get("/auth/callback", name="auth_callback")
@@ -81,12 +88,12 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
 
     info = token.get("userinfo") or {}
     email = str(info.get("email") or "").strip().lower()
-    problem = identity_problem(info, domain)
+    problem = identity_problem(info, domain, settings.require_google_workspace)
     if problem:
         audit.record(db, "login_denied", email=email, details={"reason": problem}, request=request)
         db.commit()
         request.session.pop("user_id", None)
-        flash(request, f"Only verified Google Workspace accounts from @{domain} can sign in."
+        flash(request, f"Only Google accounts with a verified @{domain} email address can sign in."
                        + (f" You signed in as {email}." if email else ""), "error")
         return RedirectResponse("/login", status_code=303)
 

@@ -47,8 +47,7 @@ def test_allowed_account_signs_in(client, google, web_db):
     (f"x@{DOMAIN}.evil.com", {}, "not an @trustads.digital"),
     (f"x@evil{DOMAIN}", {}, "not an @trustads.digital"),
     (f"x@sub.{DOMAIN}", {"hd": DOMAIN}, "not an @trustads.digital"),
-    (f"x@{DOMAIN}", {"hd": None}, "hd claim"),
-    (f"x@{DOMAIN}", {"hd": "other.com"}, "hd claim"),
+    (f"x@{DOMAIN}", {"hd": "other.com"}, "Workspace of another domain"),
     (f"x@{DOMAIN}", {"email_verified": False}, "not verified"),
     (f"x@{DOMAIN}", {"email_verified": None}, "not verified"),
     ("", {"hd": DOMAIN}, "did not return an email"),
@@ -63,7 +62,7 @@ def test_other_accounts_are_denied(client, google, web_db, email, over, reason_p
             google.userinfo.pop(k, None)
     r = client.get("/auth/google")
     assert r.url.path == "/login"
-    assert f"Only verified Google Workspace accounts from @{DOMAIN}" in r.text
+    assert f"Only Google accounts with a verified @{DOMAIN} email address can sign in" in r.text
     assert not signed_in(client)
     with web_db() as s:
         assert s.scalars(select(User)).all() == []
@@ -84,9 +83,35 @@ def test_identity_problem_accepts_string_true():
     assert identity_problem(claims(EMPLOYEE, email_verified="true"), DOMAIN) is None
 
 
-def test_google_is_asked_for_the_domain_account(client, google):
-    login(client, google)
-    assert google.redirect_kwargs["hd"] == DOMAIN
+def test_personal_google_account_with_a_company_address_signs_in(client, google, web_db):
+    """trustads.digital isn't on Google Workspace: Google sends no hd claim, a verified email is enough."""
+    r = login(client, google, EMPLOYEE, hd=None)
+    assert r.url.path == "/" and EMPLOYEE in r.text
+    assert "hd" not in google.redirect_kwargs
+
+
+@pytest.mark.parametrize("hd,allowed", [(DOMAIN, True), (None, False), ("other.com", False)])
+def test_require_google_workspace_setting(web_settings, google, tmp_path, hd, allowed):
+    import dataclasses
+    from fastapi.testclient import TestClient
+    from shopify_audit.web.app import create_app
+    from shopify_audit.web.db import make_engine
+    strict = dataclasses.replace(web_settings, require_google_workspace=True)
+    app = create_app(strict, engine=make_engine(f"sqlite:///{tmp_path / 's.db'}"), oauth_client=google,
+                     start_scheduler=False)
+    with TestClient(app, base_url="https://testserver") as c:
+        google.userinfo = claims(EMPLOYEE, hd=hd)
+        if hd is None:
+            google.userinfo.pop("hd")
+        r = c.get("/auth/google")
+        assert (r.url.path == "/") is allowed
+        assert google.redirect_kwargs["hd"] == DOMAIN  # the chooser is pointed at the Workspace domain
+
+
+def test_setting_parsed_from_env():
+    from tests.web_support import make_settings
+    assert make_settings().require_google_workspace is False
+    assert make_settings(REQUIRE_GOOGLE_WORKSPACE="true").require_google_workspace is True
 
 
 def test_google_error_is_logged_and_shown(client, google, web_db):

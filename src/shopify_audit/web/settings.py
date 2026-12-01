@@ -3,6 +3,7 @@
 Required:  APP_ENCRYPTION_KEY, SESSION_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ALLOWED_EMAIL_DOMAIN
 Optional:  DATABASE_URL        default sqlite:///data/app.db (use Postgres in production)
            ADMIN_EMAILS        comma-separated; only these may switch a store to automatic or change its daily limit
+           REQUIRE_GOOGLE_WORKSPACE  default false; true = only Google Workspace accounts of the domain (hd claim)
            GOOGLE_VISION_API_KEY  used only when no Vision key is saved in the app
            SESSION_HTTPS_ONLY  default true; set false only for local http://localhost testing
            APP_FIXTURES_DIR    every store uses this in-memory fixture store instead of Shopify (offline demo)
@@ -63,6 +64,7 @@ class Settings:
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)  # may hold a Postgres password
     admin_emails: frozenset[str] = frozenset()
     session_https_only: bool = True
+    require_google_workspace: bool = False
     fixtures_dir: Path | None = None
     config_dir: Path = Path("config")
 
@@ -95,6 +97,7 @@ class Settings:
             database_url=(env.get("DATABASE_URL") or "").strip() or DEFAULT_DATABASE_URL,
             admin_emails=admins,
             session_https_only=_truthy(env.get("SESSION_HTTPS_ONLY"), True),
+            require_google_workspace=_truthy(env.get("REQUIRE_GOOGLE_WORKSPACE"), False),
             fixtures_dir=Path(fixtures) if fixtures else None,
             config_dir=Path((env.get("APP_CONFIG_DIR") or "").strip() or "config"),
         )

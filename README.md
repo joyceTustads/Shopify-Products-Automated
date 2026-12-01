@@ -154,8 +154,15 @@ Every enabled store also gets a dry run each day at its run time:
 - **automatic mode**: the would-activate products are applied right after the dry run, up to the daily limit.
 - Only the **admins** listed in `ADMIN_EMAILS` can switch a store to automatic or change its daily limit.
 
-You need: a Google Workspace account for trustads.digital that can create a Google Cloud project, a
+You need: a Google account for your @trustads.digital address that can create a Google Cloud project, a
 [Render](https://render.com) account, and this repository on GitHub.
+
+**Who can sign in:** any Google account whose email address is `@trustads.digital` and verified by Google.
+trustads.digital doesn't have to be on Google Workspace. Someone without a Google account for their work
+address creates one at [accounts.google.com/signup](https://accounts.google.com/signup): choose **Use my current
+email address instead**, enter the @trustads.digital address, and type the code Google sends to that mailbox.
+If the company moves to Google Workspace later, set `REQUIRE_GOOGLE_WORKSPACE=true` to allow only Workspace
+accounts.
 
 ### 1. Create the Google sign-in (OAuth) client
 
@@ -164,8 +171,10 @@ You need: a Google Workspace account for trustads.digital that can create a Goog
 2. Go to **APIs & Services → OAuth consent screen**. Newer consoles call it **Google Auth Platform → Branding /
    Audience**.
    - App name: "Listing audit". Support email: yours.
-   - **User type / Audience: Internal.** Only accounts in your Workspace can then sign in at all. The app checks
-     the domain again on every sign-in.
+   - **User type / Audience:** if trustads.digital is on Google Workspace, choose **Internal**. If not, choose
+     **External**, then on the **Audience** page click **Publish app**. Google doesn't review apps that only ask
+     for the basic scopes below. Or leave it in *Testing* and add each employee under **Test users**.
+     Either way, the app itself only lets in verified @trustads.digital addresses.
    - Scopes: `openid`, `email`, `profile`. These are the defaults and nothing else is needed.
 3. Go to **Credentials → Create credentials → OAuth client ID** (or **Clients → Create client**):
    - Application type: **Web application**.
@@ -224,7 +233,8 @@ All the settings:
 | `APP_ENCRYPTION_KEY` | yes | Fernet key(s) that encrypt saved tokens |
 | `SESSION_SECRET` | yes | signs the sign-in cookie |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | yes | the Google sign-in client |
-| `ALLOWED_EMAIL_DOMAIN` | yes | only verified Google Workspace accounts of this domain can sign in |
+| `ALLOWED_EMAIL_DOMAIN` | yes | only Google accounts with a verified email address at this domain can sign in |
+| `REQUIRE_GOOGLE_WORKSPACE` | no | default `false`; `true` = only Google Workspace accounts of that domain |
 | `ADMIN_EMAILS` | no | who may switch a store to automatic or change its daily limit |
 | `DATABASE_URL` | no | default `sqlite:////data/app.db`; Postgres in production |
 | `GOOGLE_VISION_API_KEY` | no | used only when no key is saved on the Settings page |
@@ -238,8 +248,8 @@ The app won't start if a required variable is missing. It never prints secret va
 1. Open `https://<your service>.onrender.com` and click **Sign in with Google**.
 2. Choose your @trustads.digital account. You land on **Stores**. If your address is in `ADMIN_EMAILS`, you see an
    **admin** badge next to it.
-3. Anyone else signing in needs a verified @trustads.digital Workspace account. Other accounts are refused, and the
-   refusal is logged.
+3. Anyone else signing in needs a Google account with a verified @trustads.digital address (see *Who can sign in*
+   above). Other accounts are refused, and the refusal is logged with the reason.
 
 ### 5. Add a store
 
@@ -271,7 +281,8 @@ The app won't start if a required variable is missing. It never prints secret va
 - **Audit log:** shows who signed in, who changed a store, its rules or mode, who ran or approved what, and every
   automatic apply.
 - **Removing someone's access:** an admin opens **People** and clicks **Block**. Their open session ends on their next
-  click and they can't sign in again. Also remove them from Google Workspace when they leave the company.
+  click and they can't sign in again. **Do this when someone leaves:** a personal Google account made with a work
+  address keeps working after the mailbox is closed, so blocking them here is what removes their access.
 - **Restarts:** if the app restarts during a job, that job is marked *interrupted*. Run a new dry run; writes
   are idempotent, so re-applying never duplicates anything.
 - **Updates:** push to the deployed branch and Render redeploys. The database keeps stores, reports and the audit
